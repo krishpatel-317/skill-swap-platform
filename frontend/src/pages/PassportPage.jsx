@@ -16,10 +16,12 @@ import {
 import { api } from '../api/client';
 import { useTheme } from '../context/ThemeContext';
 import { useToast } from '../context/ToastContext';
+import { usePageTitle } from '../hooks/usePageTitle';
 import { Badge, Button, Card, Skeleton } from '../components/Ui';
 
 export default function PassportPage() {
   const { username } = useParams();
+  usePageTitle(`@${username} passport`);
   const { dark, toggleTheme } = useTheme();
   const toast = useToast();
   const [loading, setLoading] = useState(true);

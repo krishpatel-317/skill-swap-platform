@@ -3,14 +3,30 @@ import { Wallet, Lock, Award, ShoppingBag, ChevronLeft, ChevronRight, Sparkles }
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { usePageTitle } from '../hooks/usePageTitle';
 import { Alert, Badge, Button, Card, ConfirmDialog, Skeleton, statusColor } from '../components/Ui';
 
+function loadRazorpayScript() {
+  return new Promise((resolve) => {
+    if (window.Razorpay) {
+      resolve(true);
+      return;
+    }
+    const script = document.createElement('script');
+    script.src = 'https://checkout.razorpay.com/v1/checkout.js';
+    script.onload = () => resolve(true);
+    script.onerror = () => resolve(false);
+    document.body.appendChild(script);
+  });
+}
+
 export default function WalletPage() {
+  usePageTitle('Wallet');
   const { user, refreshUser } = useAuth();
   const toast = useToast();
   const [loading, setLoading] = useState(true);
   const [wallet, setWallet] = useState(null);
-  const [ledger, setLedger] = useState({ content: [], page: 0, totalPages: 1, first: true, last: true });
+  const [history, setHistory] = useState({ content: [], page: 0, totalPages: 1, first: true, last: true });
   const [packs, setPacks] = useState([]);
   const [orders, setOrders] = useState([]);
   const [err, setErr] = useState('');
@@ -28,7 +44,7 @@ export default function WalletPage() {
         api.get('/payments/my'),
       ]);
       setWallet(w);
-      setLedger(l);
+      setHistory(l);
       setPacks(p);
       setOrders(o);
     } catch (e) {
@@ -47,13 +63,47 @@ export default function WalletPage() {
     try {
       const order = await api.post('/payments/orders', { packCode });
       if (order.mockMode) {
-        toast.info(
-          `Created TEST order ${order.razorpayOrderId}. Add live Razorpay TEST keys in .env to open Checkout.`
-        );
-      } else {
-        toast.success(`Order ${order.razorpayOrderId} created. Ready for Checkout verification.`);
+        toast.info(`Order ${order.razorpayOrderId} created in test simulation mode.`);
+        await load(0);
+        return;
       }
-      await load(0);
+
+      const loaded = await loadRazorpayScript();
+      if (!loaded) {
+        toast.error('Could not load the payment window. Check your connection and try again.');
+        return;
+      }
+
+      const rzp = new window.Razorpay({
+        key: order.razorpayKeyId,
+        amount: order.amountPaise,
+        currency: order.currency,
+        name: 'SkillSwap',
+        description: `${order.creditsToGrant} learning credits (test payment)`,
+        order_id: order.razorpayOrderId,
+        prefill: {
+          name: user?.displayName || user?.username,
+          email: user?.email,
+        },
+        theme: { color: '#7C2D36' },
+        handler: async (response) => {
+          try {
+            await api.post('/payments/verify', {
+              razorpayOrderId: response.razorpay_order_id,
+              razorpayPaymentId: response.razorpay_payment_id,
+              razorpaySignature: response.razorpay_signature,
+            });
+            toast.success(`${order.creditsToGrant} credits added to your wallet.`);
+            await load(0);
+          } catch (verifyErr) {
+            toast.error(verifyErr.message);
+          }
+        },
+      });
+      rzp.on('payment.failed', () => {
+        toast.error('Payment was not completed. No credits were added.');
+      });
+      rzp.open();
     } catch (e) {
       toast.error(e.message);
     } finally {
@@ -82,9 +132,9 @@ export default function WalletPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="font-display text-3xl font-bold text-[var(--ink-primary)]">Wallet &amp; ledger</h1>
+          <h1 className="font-display text-3xl font-bold text-[var(--ink-primary)]">Wallet</h1>
           <p className="mt-1 text-sm text-[var(--ink-muted)]">
-            Every credit movement is permanently logged on your append-only ledger.
+            Track your available credits, deposits, purchases, and full credit history.
           </p>
         </div>
         <Button variant="secondary" size="sm" onClick={() => setShowBoostConfirm(true)}>
@@ -120,7 +170,7 @@ export default function WalletPage() {
 
           <Card className="p-5">
             <div className="flex items-center justify-between text-xs font-semibold text-[var(--ink-muted)]">
-              <span>Locked in escrow</span>
+              <span>Locked deposits</span>
               <Lock className="h-4 w-4 text-[var(--ink-muted)]" />
             </div>
             <p className="mt-2 font-display text-4xl font-bold tabular-nums text-[var(--ink-primary)]">
@@ -146,12 +196,16 @@ export default function WalletPage() {
         </div>
       )}
 
-      {/* Razorpay TEST packs */}
+      {/* Credit packs */}
       <section className="space-y-3">
-        <h2 className="flex items-center gap-2 font-display text-xl font-bold text-[var(--ink-primary)]">
-          <ShoppingBag className="h-4 w-4" style={{ color: 'var(--cobalt)' }} />
-          Credit packs (Razorpay TEST mode)
-        </h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="flex items-center gap-2 font-display text-xl font-bold text-[var(--ink-primary)]">
+            <ShoppingBag className="h-4 w-4" style={{ color: 'var(--cobalt)' }} />
+            Buy credits
+          </h2>
+          <Badge color="neutral">Test payments only — no real money charged</Badge>
+        </div>
+
         <div className="grid gap-4 md:grid-cols-3">
           {packs.map((pack) => (
             <Card key={pack.packCode} className="p-5 flex flex-col">
@@ -163,7 +217,7 @@ export default function WalletPage() {
                 ₹{pack.amountPaise / 100}
               </p>
               <p className="mt-1 text-xs text-[var(--ink-muted)] flex-1">
-                Verified on the server using HMAC-SHA256 signature.
+                Verified before credits are added to your balance.
               </p>
               <Button
                 className="mt-4 w-full"
@@ -171,35 +225,35 @@ export default function WalletPage() {
                 disabled={buying === pack.packCode}
                 onClick={() => buyPack(pack.packCode)}
               >
-                {buying === pack.packCode ? 'Creating order...' : 'Create TEST order'}
+                {buying === pack.packCode ? 'Starting checkout...' : 'Buy credits'}
               </Button>
             </Card>
           ))}
         </div>
       </section>
 
-      {/* Payment Orders History (GET /payments/my) */}
+      {/* Payment orders */}
       {orders.length > 0 && (
         <Card className="overflow-hidden">
           <div className="px-5 py-4" style={{ borderBottom: '1px solid var(--line)' }}>
-            <h2 className="font-display text-lg font-bold text-[var(--ink-primary)]">Payment orders</h2>
+            <h2 className="font-display text-lg font-bold text-[var(--ink-primary)]">Recent purchases</h2>
           </div>
           <div className="overflow-x-auto">
             <table className="w-full text-sm">
               <thead className="text-xs text-[var(--ink-muted)]" style={{ backgroundColor: 'var(--surface-subtle)' }}>
                 <tr>
-                  <th className="px-5 py-2.5 text-left font-semibold">Order ID</th>
+                  <th className="px-5 py-2.5 text-left font-semibold">Order</th>
                   <th className="px-5 py-2.5 text-left font-semibold">Pack</th>
                   <th className="px-5 py-2.5 text-right font-semibold">Amount</th>
                   <th className="px-5 py-2.5 text-left font-semibold">Status</th>
-                  <th className="px-5 py-2.5 text-left font-semibold">Created</th>
+                  <th className="px-5 py-2.5 text-left font-semibold">Date</th>
                 </tr>
               </thead>
               <tbody>
                 {orders.map((o) => (
                   <tr key={o.id} style={{ borderTop: '1px solid var(--line)' }}>
                     <td className="px-5 py-3 font-mono text-xs text-[var(--ink-primary)]">{o.razorpayOrderId}</td>
-                    <td className="px-5 py-3 text-[var(--ink-muted)]">{o.packCode} ({o.creditsToGrant} cr)</td>
+                    <td className="px-5 py-3 text-[var(--ink-muted)]">{o.creditsToGrant} credits</td>
                     <td className="px-5 py-3 text-right tabular-nums font-semibold">₹{o.amountPaise / 100}</td>
                     <td className="px-5 py-3"><Badge color={statusColor(o.status)}>{o.status}</Badge></td>
                     <td className="px-5 py-3 text-xs text-[var(--ink-muted)]">{new Date(o.createdAt).toLocaleString()}</td>
@@ -211,34 +265,36 @@ export default function WalletPage() {
         </Card>
       )}
 
-      {/* Immutable Ledger */}
+      {/* Credit history */}
       <Card className="overflow-hidden">
         <div className="px-5 py-4" style={{ borderBottom: '1px solid var(--line)' }}>
-          <h2 className="font-display text-lg font-bold text-[var(--ink-primary)]">Transaction ledger</h2>
+          <h2 className="font-display text-lg font-bold text-[var(--ink-primary)]">Credit history</h2>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-sm">
             <thead className="text-xs text-[var(--ink-muted)]" style={{ backgroundColor: 'var(--surface-subtle)' }}>
               <tr>
-                <th className="px-5 py-2.5 text-left font-semibold">Type</th>
-                <th className="px-5 py-2.5 text-left font-semibold">Note</th>
+                <th className="px-5 py-2.5 text-left font-semibold">Activity</th>
+                <th className="px-5 py-2.5 text-left font-semibold">Details</th>
                 <th className="px-5 py-2.5 text-right font-semibold">Available</th>
                 <th className="px-5 py-2.5 text-right font-semibold">Locked</th>
-                <th className="px-5 py-2.5 text-right font-semibold">After</th>
+                <th className="px-5 py-2.5 text-right font-semibold">Balance</th>
                 <th className="px-5 py-2.5 text-left font-semibold">Date</th>
               </tr>
             </thead>
             <tbody>
-              {ledger.content.length === 0 ? (
+              {history.content.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="px-5 py-8 text-center text-[var(--ink-muted)]">
-                    No credit transactions yet.
+                    No credit activity yet.
                   </td>
                 </tr>
               ) : (
-                ledger.content.map((e) => (
+                history.content.map((e) => (
                   <tr key={e.id} style={{ borderTop: '1px solid var(--line)' }}>
-                    <td className="px-5 py-3 font-mono text-xs">{e.txType}</td>
+                    <td className="px-5 py-3 text-xs font-semibold text-[var(--ink-primary)]">
+                      {e.txType.replaceAll('_', ' ').toLowerCase().replace(/^./, (c) => c.toUpperCase())}
+                    </td>
                     <td className="px-5 py-3 text-[var(--ink-muted)]">{e.note}</td>
                     <td
                       className="px-5 py-3 text-right tabular-nums font-semibold"
@@ -256,7 +312,7 @@ export default function WalletPage() {
                     <td className="px-5 py-3 text-right tabular-nums text-[var(--ink-muted)]">
                       {e.lockedDelta > 0 ? `+${e.lockedDelta}` : e.lockedDelta}
                     </td>
-                    <td className="px-5 py-3 text-right font-mono text-xs tabular-nums">
+                    <td className="px-5 py-3 text-right tabular-nums text-xs">
                       {e.balanceAfterAvailable} / {e.balanceAfterLocked}
                     </td>
                     <td className="px-5 py-3 text-xs text-[var(--ink-muted)]">
@@ -268,15 +324,15 @@ export default function WalletPage() {
             </tbody>
           </table>
         </div>
-        {ledger.totalPages > 1 && (
+        {history.totalPages > 1 && (
           <div className="flex items-center justify-center gap-3 p-4" style={{ borderTop: '1px solid var(--line)' }}>
-            <Button size="sm" variant="secondary" disabled={ledger.first} onClick={() => load(ledger.page - 1)}>
+            <Button size="sm" variant="secondary" disabled={history.first} onClick={() => load(history.page - 1)}>
               <ChevronLeft className="h-4 w-4" /> Prev
             </Button>
             <span className="text-xs tabular-nums text-[var(--ink-muted)]">
-              Page {ledger.page + 1} of {ledger.totalPages}
+              Page {history.page + 1} of {history.totalPages}
             </span>
-            <Button size="sm" variant="secondary" disabled={ledger.last} onClick={() => load(ledger.page + 1)}>
+            <Button size="sm" variant="secondary" disabled={history.last} onClick={() => load(history.page + 1)}>
               Next <ChevronRight className="h-4 w-4" />
             </Button>
           </div>
@@ -286,7 +342,7 @@ export default function WalletPage() {
       <ConfirmDialog
         open={showBoostConfirm}
         title="Boost your profile for 7 days?"
-        description="Spending 2 available credits highlights your profile for 7 days (or extends your current boost by 7 days). Recorded permanently on your ledger."
+        description="Spending 2 available credits highlights your profile for 7 days (or extends your current boost by 7 days)."
         confirmLabel="Boost (2 credits)"
         loading={boosting}
         onConfirm={confirmBoost}

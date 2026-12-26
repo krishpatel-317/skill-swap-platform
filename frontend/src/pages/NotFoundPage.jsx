@@ -1,8 +1,10 @@
 import { Link } from 'react-router-dom';
 import { Compass } from 'lucide-react';
 import { Button, Card } from '../components/Ui';
+import { usePageTitle } from '../hooks/usePageTitle';
 
 export default function NotFoundPage() {
+  usePageTitle('Page not found');
   return (
     <div
       className="min-h-screen flex items-center justify-center p-4"

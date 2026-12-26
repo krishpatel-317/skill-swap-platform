@@ -5,6 +5,7 @@ import com.skillswap.dto.UserDTO;
 import com.skillswap.entity.User;
 import com.skillswap.security.JwtService;
 import com.skillswap.service.EmailVerificationService;
+import com.skillswap.service.PasswordResetService;
 import com.skillswap.service.UserService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -25,6 +26,7 @@ public class AuthController {
 
     private final UserService userService;
     private final EmailVerificationService emailVerificationService;
+    private final PasswordResetService passwordResetService;
     private final AuthenticationManager authenticationManager;
     private final JwtService jwtService;
 
@@ -97,7 +99,26 @@ public class AuthController {
             @AuthenticationPrincipal UserDetails userDetails) {
         emailVerificationService.resendVerification(userDetails.getUsername());
         return ResponseEntity.ok(Map.of(
-                "message", "Verification email sent"
+                "message", "Verification email sent. Check your inbox."
+        ));
+    }
+
+    /**
+     * Always returns the same generic response so attackers cannot tell which emails exist.
+     */
+    @PostMapping("/forgot-password")
+    public ResponseEntity<Map<String, String>> forgotPassword(@RequestBody Map<String, String> body) {
+        passwordResetService.requestReset(body.get("email"));
+        return ResponseEntity.ok(Map.of(
+                "message", "If an account exists for that email, we sent a password reset link."
+        ));
+    }
+
+    @PostMapping("/reset-password")
+    public ResponseEntity<Map<String, String>> resetPassword(@RequestBody Map<String, String> body) {
+        passwordResetService.resetPassword(body.get("token"), body.get("password"));
+        return ResponseEntity.ok(Map.of(
+                "message", "Your password has been updated. You can sign in now."
         ));
     }
 

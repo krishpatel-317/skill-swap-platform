@@ -41,14 +41,18 @@ public class RazorpayService {
     public RazorpayService(
             @Value("${app.razorpay.key-id:}") String keyId,
             @Value("${app.razorpay.key-secret:}") String keySecret,
-            @Value("${app.razorpay.mock-mode:true}") boolean mockMode) {
-        this.keyId = keyId;
-        this.keySecret = keySecret;
+            @Value("${app.razorpay.mock-mode:false}") boolean mockMode) {
+        this.keyId = keyId == null ? "" : keyId.trim();
+        this.keySecret = keySecret == null ? "" : keySecret.trim();
         this.mockMode = mockMode;
+        if (!this.mockMode && (this.keyId.isBlank() || this.keySecret.isBlank())) {
+            throw new IllegalStateException(
+                    "RAZORPAY_KEY_ID and RAZORPAY_KEY_SECRET must be set when RAZORPAY_MOCK_MODE=false");
+        }
     }
 
     public boolean isMockMode() {
-        return mockMode || keyId.isBlank() || keySecret.isBlank();
+        return mockMode;
     }
 
     public String getPublicKeyId() {

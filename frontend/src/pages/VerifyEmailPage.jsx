@@ -3,9 +3,11 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { CheckCircle2, XCircle, Loader2, ArrowLeftRight } from 'lucide-react';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import { usePageTitle } from '../hooks/usePageTitle';
 import { Button, Card } from '../components/Ui';
 
 export default function VerifyEmailPage() {
+  usePageTitle('Verify email');
   const [params] = useSearchParams();
   const token = params.get('token');
   const [state, setState] = useState({ status: 'loading', message: '' });

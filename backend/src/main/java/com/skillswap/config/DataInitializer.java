@@ -23,7 +23,7 @@ import java.time.LocalDateTime;
  */
 @Slf4j
 @Configuration
-@Profile("!prod & !test")
+@Profile("dev")
 @RequiredArgsConstructor
 public class DataInitializer {
 

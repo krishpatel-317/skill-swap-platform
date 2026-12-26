@@ -1,18 +1,11 @@
 import { useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeftRight, Eye, EyeOff, ChevronDown, ChevronUp, ShieldCheck, Sun, Moon } from 'lucide-react';
+import { ArrowLeftRight, Eye, EyeOff, ShieldCheck, Sun, Moon } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useToast } from '../context/ToastContext';
+import { usePageTitle } from '../hooks/usePageTitle';
 import { Alert, Button, Input } from '../components/Ui';
-
-const DEMO_USERS = [
-  { username: 'alice', name: 'Alice', note: 'Java & React' },
-  { username: 'bob', name: 'Bob', note: 'UI/UX & SQL' },
-  { username: 'charlie', name: 'Charlie', note: 'Python & Data' },
-  { username: 'dana', name: 'Dana', note: 'Unverified' },
-  { username: 'admin', name: 'Admin', note: 'Disputes' },
-];
 
 export default function AuthPage() {
   const [params] = useSearchParams();
@@ -23,8 +16,9 @@ export default function AuthPage() {
   const toast = useToast();
 
   const [mode, setMode] = useState(params.get('mode') === 'register' ? 'register' : 'login');
+  usePageTitle(mode === 'login' ? 'Sign in' : 'Create account');
+
   const [showPassword, setShowPassword] = useState(false);
-  const [showDemos, setShowDemos] = useState(false);
   const [form, setForm] = useState({
     username: '',
     email: '',
@@ -61,7 +55,7 @@ export default function AuthPage() {
           password: form.password,
           bio: form.bio.trim(),
         });
-        toast.success('Account created. Check the backend console for your verification link.');
+        toast.success('Account created. Check your inbox to verify your email.');
       }
       navigate(returnTo, { replace: true });
     } catch (err) {
@@ -69,12 +63,6 @@ export default function AuthPage() {
     } finally {
       setSubmitting(false);
     }
-  };
-
-  const quickFillDemo = (username) => {
-    setMode('login');
-    setError('');
-    setForm((f) => ({ ...f, username, password: 'demo123' }));
   };
 
   return (
@@ -100,16 +88,16 @@ export default function AuthPage() {
           </h1>
           <p className="text-sm leading-relaxed text-[var(--ink-muted)]">
             Exchange knowledge directly or through 3-person circles. Verified emails receive 3 welcome
-            credits, and every session keeps deposits safe in escrow.
+            credits, and every session keeps deposits protected until completion.
           </p>
           <div className="flex items-center gap-2 text-xs font-medium" style={{ color: 'var(--sage)' }}>
             <ShieldCheck className="h-4 w-4 shrink-0" />
-            <span>Protected by JWT auth, strict participant privacy, and an append-only ledger.</span>
+            <span>Protected accounts, participant-only sessions, and full credit history.</span>
           </div>
         </div>
 
         <p className="text-xs text-[var(--ink-muted)]">
-          Public Skills Passports never display your email or wallet balance.
+          Public Skills Passports never display your email or credit balance.
         </p>
       </aside>
 
@@ -230,6 +218,18 @@ export default function AuthPage() {
                 </button>
               </div>
 
+              {mode === 'login' && (
+                <div className="text-right">
+                  <Link
+                    to="/forgot-password"
+                    className="text-xs font-medium hover:underline"
+                    style={{ color: 'var(--cobalt)' }}
+                  >
+                    Forgot password?
+                  </Link>
+                </div>
+              )}
+
               {mode === 'register' && (
                 <Input
                   label="Short bio (optional)"
@@ -240,47 +240,17 @@ export default function AuthPage() {
               )}
 
               <Button type="submit" disabled={submitting} size="lg" className="w-full">
-                {submitting
-                  ? 'Please wait...'
-                  : mode === 'login'
-                  ? 'Sign in'
-                  : 'Create account'}
+                {submitting ? 'Please wait...' : mode === 'login' ? 'Sign in' : 'Create account'}
               </Button>
             </form>
           </div>
 
-          {/* Collapsible dev demo helper */}
-          <div className="passbook-card rounded-xl">
-            <button
-              type="button"
-              onClick={() => setShowDemos((v) => !v)}
-              className="flex w-full items-center justify-between px-4 py-3 text-xs font-semibold text-[var(--ink-muted)] hover:text-[var(--ink-primary)] cursor-pointer"
-            >
-              <span>Use a local dev demo account</span>
-              {showDemos ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}
-            </button>
-            {showDemos && (
-              <div className="px-4 pb-4 space-y-2.5" style={{ borderTop: '1px solid var(--line)' }}>
-                <p className="pt-3 text-xs text-[var(--ink-muted)]">
-                  Dev profile only. Password: <code className="font-mono font-semibold text-[var(--ink-primary)]">demo123</code>
-                </p>
-                <div className="flex flex-wrap gap-2">
-                  {DEMO_USERS.map((u) => (
-                    <button
-                      key={u.username}
-                      type="button"
-                      onClick={() => quickFillDemo(u.username)}
-                      className="rounded-lg border px-2.5 py-1.5 text-xs transition hover:border-[var(--cobalt)] cursor-pointer"
-                      style={{ backgroundColor: 'var(--surface-canvas)', borderColor: 'var(--line)' }}
-                    >
-                      <strong className="text-[var(--ink-primary)]">{u.name}</strong>
-                      <span className="ml-1.5 text-[var(--ink-muted)]">{u.note}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
+          <p className="text-center text-xs text-[var(--ink-muted)]">
+            By continuing, you agree to the{' '}
+            <Link to="/terms" className="hover:underline" style={{ color: 'var(--cobalt)' }}>Terms</Link>
+            {' '}and{' '}
+            <Link to="/privacy" className="hover:underline" style={{ color: 'var(--cobalt)' }}>Privacy policy</Link>.
+          </p>
         </div>
       </div>
     </div>

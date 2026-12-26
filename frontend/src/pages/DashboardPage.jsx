@@ -15,6 +15,7 @@ import {
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { usePageTitle } from '../hooks/usePageTitle';
 import {
   Alert,
   Badge,
@@ -26,6 +27,7 @@ import {
 } from '../components/Ui';
 
 export default function DashboardPage() {
+  usePageTitle('Dashboard');
   const { user } = useAuth();
   const toast = useToast();
   const [loading, setLoading] = useState(true);
@@ -66,7 +68,7 @@ export default function DashboardPage() {
   const resendVerification = async () => {
     try {
       await api.post('/auth/resend-verification');
-      toast.success('Verification link logged to the backend console.');
+      toast.success('Verification email sent. Check your inbox.');
     } catch (e) {
       toast.error(e.message);
     }
@@ -173,7 +175,7 @@ export default function DashboardPage() {
               {wallet?.availableCredits ?? 0}
             </p>
             <Link to="/wallet" className="mt-1 inline-block text-xs font-semibold hover:underline" style={{ color: 'var(--cobalt)' }}>
-              Open wallet &amp; ledger
+              Open wallet
             </Link>
           </Card>
 

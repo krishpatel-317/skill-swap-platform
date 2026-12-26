@@ -14,6 +14,7 @@ import {
 import { api, getToken } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { usePageTitle } from '../hooks/usePageTitle';
 import {
   Alert,
   Badge,
@@ -35,6 +36,7 @@ function buildWsUrl() {
 }
 
 export default function SessionsPage() {
+  usePageTitle('Sessions');
   const { user } = useAuth();
   const toast = useToast();
   const [loading, setLoading] = useState(true);
@@ -445,9 +447,9 @@ export default function SessionsPage() {
         subtitle={
           <span className="inline-flex items-center gap-1.5">
             {wsConnected ? (
-              <><Wifi className="h-3 w-3" style={{ color: 'var(--sage)' }} /> Live WebSocket connected</>
+              <><Wifi className="h-3 w-3" style={{ color: 'var(--sage)' }} /> Connected</>
             ) : (
-              <><WifiOff className="h-3 w-3" /> Saved chat (REST)</>
+              <><WifiOff className="h-3 w-3" /> Messages saved</>
             )}
           </span>
         }

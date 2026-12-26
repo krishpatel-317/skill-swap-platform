@@ -1,172 +1,172 @@
-# SkillSwap Platform
+# SkillSwap
 
-A full-stack peer-learning web application where anyone can teach what they know and learn what they need — through **direct 1-on-1 swaps**, **3-person learning circles** (`A → B → C → A`), and **escrow-protected one-way sessions**.
+A full-stack peer-learning platform where people teach what they know and learn what they need through **direct 1-on-1 swaps**, **3-person learning circles** (`A → B → C → A`), and **protected one-way sessions**.
 
-> Legacy REST API snapshot is tagged as `v1-rest-api` on `main`. All full-stack work lives on branch `fullstack`.
-
----
-
-## Tech Stack
-
-- **Backend**: Java 25, Spring Boot 4.0.3, Spring Security (stateless JWT), Spring Data JPA, Hibernate 7, Flyway
-- **Database**: PostgreSQL 17 (with Flyway migrations `V1`–`V8`; in-memory H2 PostgreSQL mode for automated tests)
-- **Frontend**: React 19, Vite 6, Tailwind CSS v4, React Router, Lucide Icons (dark & light mode)
-- **Payments**: Razorpay TEST mode (server-side order creation + constant-time HMAC-SHA256 signature verification)
-- **Containers**: Docker & Docker Compose (multi-stage builds, non-root runtime, Nginx SPA fallback)
+- **Live site**: `https://YOUR-APP.vercel.app` *(replace after deploying to Vercel)*
+- **API health check**: `https://YOUR-API.onrender.com/health` *(replace after deploying to Render)*
+- **Legacy v1 snapshot**: tag `v1-rest-api` on `main`
+- **CI status**: GitHub Actions runs backend tests and frontend build on push/PR (`.github/workflows/ci.yml`)
 
 ---
 
-## Project Structure
+## Screenshots
 
-```text
-skill-swap-platform/
-├── backend/                  # Spring Boot REST API
-│   ├── Dockerfile
-│   ├── pom.xml
-│   └── src/
-│       ├── main/java/com/skillswap/
-│       │   ├── config/       # DataInitializer (dev only), GlobalExceptionHandler
-│       │   ├── controller/   # Auth, User, Skill, SwapRequest, Matching, Circle,
-│       │   │                 # Session, Review, Passport, Wallet, Payment, AdminDispute
-│       │   ├── dto/          # Request/Response JSON contracts
-│       │   ├── entity/       # JPA entities mapped to PostgreSQL tables
-│       │   ├── repository/   # Spring Data JPA + JOIN FETCH + row locks
-│       │   ├── security/     # JwtService, JwtAuthenticationFilter, SecurityConfig
-│       │   └── service/      # Business rules, matching, escrow, Razorpay, email
-│       ├── main/resources/
-│       │   ├── application.properties
-│       │   └── db/migration/ # Flyway V1..V8 SQL migrations
-│       └── test/java/com/skillswap/  # 22 integration tests (security, concurrency, escrow, payments, chat, group classes)
-├── frontend/                 # React + Vite + Tailwind SPA
-│   ├── Dockerfile
-│   ├── nginx.conf
-│   └── src/
-│       ├── api/client.js     # JWT fetch wrapper
-│       ├── context/          # AuthContext, ThemeContext
-│       ├── components/       # Layout, reusable UI primitives
-│       └── pages/            # Landing, Auth, VerifyEmail, Dashboard, Skills,
-│                             # Matches, Sessions, Wallet, Profile, Passport, AdminDisputes
-├── docker-compose.yml
-├── .env.example              # Copy to .env (never commit .env!)
-└── README.md
+*(Add real screenshots captured from your deployed app in `docs/screenshots/` and update these paths — no stock or invented images.)*
+
+| Landing (Light / Dark) | Dashboard & Matching | Sessions & Passport |
+| --- | --- | --- |
+| `docs/screenshots/landing.png` | `docs/screenshots/dashboard.png` | `docs/screenshots/passport.png` |
+
+---
+
+## Features
+
+- **Authentication & account safety**
+  - Signup, login, logout, public/private profile editing, and password change
+  - Email verification via HTTP API (Resend) with hashed, expiring, single-use links and resend action
+  - Forgot/reset password with hashed, expiring (30 min), single-use links and no account enumeration
+  - IP-based rate limiting on login, registration, forgot password, and resend verification
+  - Strict ownership & participant-only visibility (strangers and admins cannot read private swap requests, circles, sessions, or chat)
+- **Skills & discovery**
+  - Separate `TEACH` and `LEARN` skills with categories, levels, and verified `https://` proof links
+  - Search, category/level/intent filters, sorting, and pagination (authenticated)
+- **Matching**
+  - Direct 1-on-1 swaps prioritized first
+  - 3-person learning circles (`A teaches B, B teaches C, C teaches A`) that activate only when all three accept
+- **Sessions, credits & disputes**
+  - 2–3 goals per session, meeting link, strict state machine (`REQUESTED`, `ACCEPTED`, `COMPLETED`, `CANCELLED`, `DISPUTED`)
+  - 3 welcome credits once after email verification; 0 fee for swaps and circles
+  - One-way fee: 2 credits before first teaching session, 1 after; 1 deposit credit locked by each participant
+  - Completion by mutual confirmation or automatically 48h after scheduled end with no dispute
+  - Cancel 12h+ early refunds everything; late cancel or no-show sends that person's deposit to the other and refunds the fee
+  - Admin dispute resolution queue with confirmation dialogs
+  - +2 bonus credits for every 5 distinct learners taught
+  - Row-locked wallet updates (`SELECT ... FOR UPDATE`), unique idempotency keys, and append-only credit history
+- **Reviews, Passport & Payments**
+  - Both participants can review once each after completion; automatic average rating calculation
+  - Public shareable Skills Passport (`/passport/:username`) with privacy toggle (never exposes email or wallet)
+  - Razorpay **TEST mode** credit pack checkout verified on the server via constant-time HMAC-SHA256 *(no real money charged)*
+- **Additional capabilities**
+  - Group classes (max 5 learners; host requires ≥ 5 completed teaching sessions and ≥ 4.5 rating) with optional priority enrollment
+  - 7-day profile boost (2 credits)
+  - In-app notifications with unread badge & filters
+  - Real-time session chat over WebSocket (STOMP with JWT verification) plus persistent history
+- **Production polish**
+  - Warm **Oxblood & Brass** theme with balanced Light & Dark modes (`Fraunces` + `DM Sans`)
+  - Footer, Privacy, Terms, and Contact pages, favicon, per-page titles, and Open Graph tags
+
+---
+
+## Architecture Diagram
+
+```mermaid
+flowchart LR
+    U[Browser / Mobile] --> FE["React + Vite + Tailwind\n(Vercel)"]
+    FE -- "HTTPS REST + Bearer JWT" --> BE["Spring Boot 4 API\nJava 25 Docker (Render)"]
+    FE -- "WSS / STOMP Chat" --> BE
+    BE -- "JDBC + Flyway V1-V9" --> DB[("PostgreSQL 17\n(Neon)")]
+    BE -- "HTTP API" --> Mail["Resend Email API"]
+    BE -- "Orders API + HMAC verify" --> RZP["Razorpay TEST Mode"]
+    FE -- "Checkout Popup" --> RZP
 ```
 
 ---
 
-## How Credit & Escrow Rules Work
+## Database Diagram (`V1`–`V9`)
 
-- **Signup bonus**: `+3` credits after verifying email (strictly **once per account**, even if email changes).
-- **Swaps & 3-person circles**: `0` fee. A circle becomes `ACTIVE` only when **all 3 members accept**.
-- **One-way session fee**: `2` credits if the learner has never completed a session as teacher, otherwise `1`. Teacher receives the same amount.
-- **Deposit**: Each participant locks **`1` deposit credit** (learner locks fee + deposit on request; teacher locks deposit on accept).
-- **Completion**: Both confirm, OR automatically `48` hours after scheduled end time if no dispute is open.
-- **Cancel 12+ hours before start**: Everything refunded to both participants.
-- **Late cancel (< 12h) or no-show**: That person's deposit goes to the other participant; fee is refunded.
-- **Disputes**: Credits stay locked until an `ADMIN` resolves (`COMPLETE_NORMAL`, `REFUND_ALL`, `PENALIZE_TEACHER`, `PENALIZE_LEARNER`).
-- **Teaching milestone**: `+2` bonus credits for every `5` **distinct** learners taught.
-- **Safety**: Every wallet mutation uses `SELECT ... FOR UPDATE` row locks (sorted IDs to avoid deadlocks), unique `idempotency_key` in the append-only `credit_ledger`, and PostgreSQL `CHECK (>= 0)` constraints.
-
----
-
-## Security Highlights
-
-- Registration **never** accepts a `role` field from clients (always `USER`).
-- Users can update **only their own** account.
-- Skill owner and swap sender are **always** derived from the verified JWT — never from request body IDs.
-- Swap requests, circles, and sessions are **strictly participant-only** (even `ADMIN` gets `403` on private records; admins resolve disputes through `/admin/disputes`).
-- Both participants can review once each (`UNIQUE (session_id, reviewer_id)`).
-- Email verification tokens are stored **hashed (SHA-256)**, single-use, and expire after 24h.
-- `GET /skills` requires authentication; `GET /passport/{username}` is public only if `passportPublic=true` and never leaks email or wallet info.
-- Razorpay prices come strictly from the server and signatures are verified using constant-time HMAC-SHA256.
+```mermaid
+erDiagram
+    users ||--o{ email_verification_tokens : verifies
+    users ||--o{ password_reset_tokens : resets
+    users ||--o{ skills : owns
+    skills ||--o{ skill_proof_links : proves
+    users ||--|| wallets : owns
+    wallets ||--o{ credit_ledger : logs
+    users ||--o{ payment_orders : buys
+    users ||--o{ swap_requests : participates
+    circles ||--o{ circle_members : has
+    users ||--o{ circle_members : joins
+    sessions ||--o{ session_goals : tracks
+    sessions ||--o{ session_confirmations : confirms
+    sessions ||--o| session_disputes : disputes
+    sessions ||--o{ chat_messages : contains
+    sessions ||--o{ reviews : receives
+    users ||--o{ teaching_milestones : earns
+    group_classes ||--o{ group_class_enrollments : enrolls
+    users ||--o{ notifications : receives
+```
 
 ---
 
-## Demo Accounts (Dev Profile Only)
+## Production Deployment Guide (Vercel + Render + Neon)
 
-Disabled automatically under `prod` and `test` profiles. Default password: `demo123` (override via `DEMO_PASSWORD`).
+### 1. Database — Neon (PostgreSQL 17)
+1. Create a project at https://neon.tech and copy your connection details (host, database name, user, password).
+2. Convert the host/db into a JDBC URL with SSL required:
+   ```text
+   jdbc:postgresql://<your-neon-host>/<db-name>?sslmode=require
+   ```
+3. Flyway automatically creates and migrates tables `V1`–`V9` on backend startup.
 
-| Username | Role | Verified | Credits | Notes |
-| --- | --- | --- | --- | --- |
-| `admin` | `ADMIN` | Yes | 0 | Resolves session disputes |
-| `alice` | `USER` | Yes | 3 | Teaches Java & React · wants UI/UX |
-| `bob` | `USER` | Yes | 3 | Teaches UI/UX & SQL · wants Python |
-| `charlie` | `USER` | Yes | 3 | Teaches Python & Data · wants Java |
-| `dana` | `USER` | No | 0 | Unverified demo user (tests verification flow) |
+### 2. Backend — Render (Docker)
+1. In Render, create a **New Blueprint** from this repo (uses `render.yaml`) **or** create a **Web Service**:
+   - **Runtime**: Docker
+   - **Dockerfile Path**: `./backend/Dockerfile`
+   - **Docker Context**: `./backend`
+   - **Health Check Path**: `/health`
+2. Set these **environment variables** in Render:
 
-`alice → charlie (Java) → bob (Python) → alice (UI/UX)` forms a ready-to-test **3-person circle**!
+| Variable | Value |
+| --- | --- |
+| `SPRING_PROFILES_ACTIVE` | `prod` *(disables demo seed accounts, enforces Resend + live Razorpay TEST keys)* |
+| `DB_URL` | `jdbc:postgresql://<neon-host>/<db>?sslmode=require` |
+| `DB_USERNAME` | Your Neon DB username |
+| `DB_PASSWORD` | Your Neon DB password |
+| `JWT_SECRET` | Random string, minimum 32–64 characters |
+| `APP_FRONTEND_URL` | Your Vercel URL (e.g. `https://your-app.vercel.app`) — no trailing slash |
+| `MAIL_PROVIDER` | `resend` |
+| `RESEND_API_KEY` | Your Resend API key (`re_...`) |
+| `MAIL_FROM` | Verified sender (e.g. `SkillSwap <no-reply@your-domain.com>`) |
+| `RAZORPAY_KEY_ID` | Razorpay **TEST** key ID (`rzp_test_...`) |
+| `RAZORPAY_KEY_SECRET` | Razorpay **TEST** key secret |
+| `RAZORPAY_MOCK_MODE` | `false` |
+| `RATE_LIMIT_ENABLED` | `true` |
+
+### 3. Frontend — Vercel (React + Vite)
+1. Import this repository in Vercel.
+2. Set **Root Directory** to `frontend`. (`vercel.json` already configures SPA fallback rewrites.)
+3. Framework Preset: **Vite** · Build Command: `npm run build` · Output Directory: `dist`.
+4. Set these **environment variables** in Vercel:
+
+| Variable | Value |
+| --- | --- |
+| `VITE_API_BASE_URL` | Your Render backend URL (e.g. `https://skillswap-backend.onrender.com`) — no trailing slash |
+| `VITE_CONTACT_EMAIL` | Your real support email for `/contact` |
+
+5. After Vercel assigns your URL, update `APP_FRONTEND_URL` on Render to match so CORS, email verification links, and password reset links work cleanly.
 
 ---
 
-## Quick Start — Docker Compose (Recommended)
+## Local Development
 
-```bash
-cp .env.example .env
-# Edit .env and set a strong JWT_SECRET (32+ random characters)
+### With Docker Compose
+```powershell
+copy .env.example .env
+# Edit .env and set JWT_SECRET (32+ chars). Leave SPRING_PROFILES_ACTIVE=dev for local demo seed accounts.
 docker compose up --build
 ```
-
 - Frontend: http://localhost:5173
-- Backend API: http://localhost:8080
-- PostgreSQL: `localhost:5432`
+- Backend: http://localhost:8080 (health: `/health`)
+- PostgreSQL: `localhost:5433`
 
----
-
-## Local Development (Without Docker)
-
-### 1. Create the PostgreSQL database
-```sql
-CREATE DATABASE skillswapdb;
-```
-
-### 2. Run the Backend
-```powershell
-cd backend
-$env:DB_URL="jdbc:postgresql://localhost:5432/skillswapdb"
-$env:DB_USERNAME="postgres"
-$env:DB_PASSWORD="your_postgres_password"
-$env:JWT_SECRET="replace-with-a-random-secret-at-least-32-characters"
-.\mvnw.cmd spring-boot:run
-```
-
-### 3. Run the Frontend
-```powershell
-cd frontend
-npm install
-npm run dev
-```
-
-### 4. Run Automated Tests
+### Running Tests Locally
 ```powershell
 cd backend
 .\mvnw.cmd test
 ```
-Runs 22 integration tests (security fixes, JWT, email verification, search/pagination, wallet idempotency, 10-thread double-spend race test, matching/circles, session state machine/escrow/auto-complete/disputes, reviews/passport, Razorpay signature verification, group classes, boost, notifications, and chat).
+```powershell
+cd frontend
+npm run build
+```
 
----
-
-## Deployment Checklist
-
-1. **Database**: Provision managed PostgreSQL 17 (e.g., Neon, Supabase, Railway, or RDS). Flyway applies `V1`–`V8` automatically on backend startup.
-2. **Backend** (Railway / Render / Fly.io / VPS with Docker):
-   - Build from `./backend/Dockerfile`.
-   - Set environment variables:
-     - `SPRING_PROFILES_ACTIVE=prod` *(disables demo seed accounts!)*
-     - `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`
-     - `JWT_SECRET` (strong 32–64 byte random string)
-     - `APP_FRONTEND_URL` (your deployed frontend domain, for CORS & email links)
-     - `RAZORPAY_KEY_ID`, `RAZORPAY_KEY_SECRET`, `RAZORPAY_MOCK_MODE=false`
-     - SMTP credentials once you replace `LoggingEmailService` with `JavaMailSender`
-3. **Frontend** (Vercel / Netlify / Nginx Docker):
-   - Set `VITE_API_BASE_URL=https://your-backend-domain`.
-   - Build command: `npm run build` · Publish directory: `dist`.
-   - Configure SPA rewrite (`/* → /index.html`).
-4. **Verify**: Check HTTPS, CORS, `/auth/register`, email verification, wallet ledger, Razorpay test payment signature check, and `/admin/disputes` access.
-
----
-
-## Roadmap / Completed Later Features
-
-- [x] Group classes (max 5 learners; teacher requires ≥5 completed sessions & ≥4.5 rating)
-- [x] Real-time chat via WebSocket (STOMP + JWT auth + persistent REST history)
-- [x] In-app notifications
-- [x] Priority booking & 7-day profile boost
+> **Note on scaling**: The built-in rate limiter uses an in-memory sliding window per instance. If you scale the backend to multiple instances, back it with Redis.

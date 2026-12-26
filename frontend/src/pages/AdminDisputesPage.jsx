@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { ShieldAlert } from 'lucide-react';
 import { api } from '../api/client';
 import { useToast } from '../context/ToastContext';
+import { usePageTitle } from '../hooks/usePageTitle';
 import {
   Alert,
   Badge,
@@ -23,6 +24,7 @@ const RESOLUTION_LABELS = {
 };
 
 export default function AdminDisputesPage() {
+  usePageTitle('Admin disputes');
   const toast = useToast();
   const [loading, setLoading] = useState(true);
   const [status, setStatus] = useState('OPEN');

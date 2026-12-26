@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react';
 import { Bell, CheckCheck, MessageSquare, GraduationCap } from 'lucide-react';
 import { api } from '../api/client';
 import { useToast } from '../context/ToastContext';
+import { usePageTitle } from '../hooks/usePageTitle';
 import { Alert, Badge, Button, Card, EmptyState, Skeleton } from '../components/Ui';
 
 export default function NotificationsPage() {
+  usePageTitle('Notifications');
   const toast = useToast();
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState('ALL');

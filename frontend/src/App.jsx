@@ -7,6 +7,9 @@ import Layout from './components/Layout';
 import LandingPage from './pages/LandingPage';
 import AuthPage from './pages/AuthPage';
 import VerifyEmailPage from './pages/VerifyEmailPage';
+import ForgotPasswordPage from './pages/ForgotPasswordPage';
+import ResetPasswordPage from './pages/ResetPasswordPage';
+import { PrivacyPage, TermsPage, ContactPage } from './pages/LegalPages';
 import DashboardPage from './pages/DashboardPage';
 import SkillsPage from './pages/SkillsPage';
 import MatchesPage from './pages/MatchesPage';
@@ -48,6 +51,11 @@ export default function App() {
               <Route path="/" element={<LandingPage />} />
               <Route path="/auth" element={<AuthPage />} />
               <Route path="/verify-email" element={<VerifyEmailPage />} />
+              <Route path="/forgot-password" element={<ForgotPasswordPage />} />
+              <Route path="/reset-password" element={<ResetPasswordPage />} />
+              <Route path="/privacy" element={<PrivacyPage />} />
+              <Route path="/terms" element={<TermsPage />} />
+              <Route path="/contact" element={<ContactPage />} />
               <Route path="/passport/:username" element={<PassportPage />} />
 
               {/* Authenticated routes */}

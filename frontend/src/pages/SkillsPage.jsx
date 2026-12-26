@@ -15,6 +15,7 @@ import {
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { usePageTitle } from '../hooks/usePageTitle';
 import {
   Alert,
   Badge,
@@ -30,6 +31,7 @@ import {
 } from '../components/Ui';
 
 export default function SkillsPage() {
+  usePageTitle('Explore skills');
   const { user } = useAuth();
   const toast = useToast();
   const [tab, setTab] = useState('explore');

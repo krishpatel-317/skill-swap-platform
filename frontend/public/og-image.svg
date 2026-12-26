@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
+  <rect width="1200" height="630" fill="#F6F1E7"/>
+  <rect x="48" y="48" width="1104" height="534" rx="28" fill="#FFFDF9" stroke="#DBD0BC" stroke-width="3"/>
+  <rect x="96" y="106" width="64" height="64" rx="16" fill="#7C2D36"/>
+  <path d="M112 132h28l-7-7M144 144h-28l7 7" fill="none" stroke="#FFF9F4" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="180" y="150" font-family="Georgia, serif" font-size="38" font-weight="700" fill="#241B19">SkillSwap</text>
+  <text x="96" y="290" font-family="Georgia, serif" font-size="68" font-weight="700" fill="#241B19">Trade what you know.</text>
+  <text x="96" y="370" font-family="Georgia, serif" font-size="68" font-weight="700" fill="#7C2D36">Learn what you need.</text>
+  <text x="96" y="452" font-family="system-ui, sans-serif" font-size="28" fill="#665953">Peer-to-peer skill swaps, 3-person learning circles, and verified Skills Passports.</text>
+  <rect x="96" y="500" width="230" height="44" rx="22" fill="#21614C" opacity="0.14"/>
+  <text x="211" y="529" text-anchor="middle" font-family="system-ui, sans-serif" font-size="20" font-weight="600" fill="#21614C">0 fee swaps &amp; circles</text>
+</svg>

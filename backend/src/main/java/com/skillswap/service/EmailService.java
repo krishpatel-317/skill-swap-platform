@@ -1,11 +1,13 @@
 package com.skillswap.service;
 
 /**
- * Abstraction for sending emails.
- * In local dev, LoggingEmailService prints verification links to the console.
- * In production, plug in an SMTP implementation (JavaMailSender) via env vars.
+ * Abstraction for transactional emails (verification + password reset).
+ * Production uses HttpEmailService (Resend HTTP API).
+ * Local dev and automated tests use LoggingEmailService.
  */
 public interface EmailService {
 
     void sendVerificationEmail(String toEmail, String username, String verificationLink);
+
+    void sendPasswordResetEmail(String toEmail, String username, String resetLink);
 }

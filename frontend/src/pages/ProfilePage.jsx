@@ -4,9 +4,11 @@ import { ExternalLink, Copy, Check, BadgeCheck, Sparkles } from 'lucide-react';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { usePageTitle } from '../hooks/usePageTitle';
 import { Badge, Button, Card, Input, Textarea } from '../components/Ui';
 
 export default function ProfilePage() {
+  usePageTitle('Profile & passport');
   const { user, refreshUser } = useAuth();
   const toast = useToast();
   const [form, setForm] = useState({

@@ -20,6 +20,7 @@ import {
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
+import Footer from './Footer';
 
 const NAV_ITEMS = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -241,10 +242,11 @@ export default function Layout({ children }) {
       )}
 
       {/* Main content */}
-      <main className="flex-1 lg:pl-64 pt-14 lg:pt-0 min-w-0">
-        <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+      <main className="flex flex-1 flex-col lg:pl-64 pt-14 lg:pt-0 min-w-0">
+        <div className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
           {children}
         </div>
+        <Footer />
       </main>
     </div>
   );

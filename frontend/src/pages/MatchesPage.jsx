@@ -4,9 +4,11 @@ import { RefreshCw, Users, Check, X, Clock } from 'lucide-react';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
 import { useToast } from '../context/ToastContext';
+import { usePageTitle } from '../hooks/usePageTitle';
 import { Alert, Badge, Button, Card, EmptyState, Skeleton, statusColor } from '../components/Ui';
 
 export default function MatchesPage() {
+  usePageTitle('Matches & circles');
   const { user } = useAuth();
   const toast = useToast();
   const [loading, setLoading] = useState(true);

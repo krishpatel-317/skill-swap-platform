@@ -11,6 +11,8 @@ import {
 } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
+import { usePageTitle } from '../hooks/usePageTitle';
+import Footer from '../components/Footer';
 import { Badge, Button } from '../components/Ui';
 
 const DISCIPLINES = [
@@ -23,6 +25,7 @@ const DISCIPLINES = [
 ];
 
 export default function LandingPage() {
+  usePageTitle('');
   const { dark, toggleTheme } = useTheme();
   const { user } = useAuth();
   const [previewMode, setPreviewMode] = useState('circle');
@@ -154,15 +157,15 @@ export default function LandingPage() {
                     <text x="68" y="96" fontSize="11" fontWeight="600" textAnchor="middle" fill="var(--ink-muted)">UI/UX</text>
 
                     <rect x="116" y="16" width="128" height="44" rx="12" fill="var(--surface-subtle)" stroke="var(--line-strong)" />
-                    <text x="180" y="36" fontSize="12" fontWeight="700" textAnchor="middle" fill="var(--ink-primary)">Alice</text>
+                    <text x="180" y="36" fontSize="12" fontWeight="700" textAnchor="middle" fill="var(--ink-primary)">Person A</text>
                     <text x="180" y="51" fontSize="10" textAnchor="middle" fill="var(--ink-muted)">teaches Java</text>
 
                     <rect x="224" y="144" width="124" height="44" rx="12" fill="var(--surface-subtle)" stroke="var(--line-strong)" />
-                    <text x="286" y="164" fontSize="12" fontWeight="700" textAnchor="middle" fill="var(--ink-primary)">Charlie</text>
+                    <text x="286" y="164" fontSize="12" fontWeight="700" textAnchor="middle" fill="var(--ink-primary)">Person B</text>
                     <text x="286" y="179" fontSize="10" textAnchor="middle" fill="var(--ink-muted)">teaches Python</text>
 
                     <rect x="12" y="144" width="124" height="44" rx="12" fill="var(--surface-subtle)" stroke="var(--line-strong)" />
-                    <text x="74" y="164" fontSize="12" fontWeight="700" textAnchor="middle" fill="var(--ink-primary)">Bob</text>
+                    <text x="74" y="164" fontSize="12" fontWeight="700" textAnchor="middle" fill="var(--ink-primary)">Person C</text>
                     <text x="74" y="179" fontSize="10" textAnchor="middle" fill="var(--ink-muted)">teaches UI/UX</text>
                   </svg>
                   <p className="text-center text-xs text-[var(--ink-muted)]">
@@ -287,7 +290,7 @@ export default function LandingPage() {
               <div>
                 <h3 className="font-bold text-sm">Earn by teaching</h3>
                 <p className="mt-1 text-sm text-[var(--ink-muted)]">
-                  Receive a +2 bonus for every 5 different learners you teach, tracked on an immutable ledger.
+                  Receive a +2 bonus for every 5 different learners you teach, tracked in your credit history.
                 </p>
               </div>
             </div>
@@ -303,6 +306,7 @@ export default function LandingPage() {
           </div>
         </div>
       </section>
+      <Footer />
     </div>
   );
 }
