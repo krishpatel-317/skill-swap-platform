@@ -1,41 +1,60 @@
 import { X } from 'lucide-react';
 
-export function Card({ children, className = '' }) {
+export function Card({ children, className = '', accent = null, style = {} }) {
+  const accentStyle = accent ? { borderLeft: `3px solid ${accent}` } : {};
   return (
     <div
-      className={`rounded-2xl border border-stone-200 bg-white dark:border-white/10 dark:bg-[#14161c] shadow-sm ${className}`}
+      className={`passbook-card rounded-xl ${className}`}
+      style={{ ...accentStyle, ...style }}
     >
       {children}
     </div>
   );
 }
 
-const BUTTON_VARIANTS = {
-  primary:
-    'bg-emerald-600 text-white hover:bg-emerald-500 dark:bg-emerald-500 dark:text-stone-950 dark:hover:bg-emerald-400',
-  secondary:
-    'bg-stone-100 text-stone-800 hover:bg-stone-200 dark:bg-white/10 dark:text-stone-100 dark:hover:bg-white/15',
-  danger:
-    'bg-rose-600 text-white hover:bg-rose-500 dark:bg-rose-500/90 dark:hover:bg-rose-400',
-  ghost:
-    'text-stone-600 hover:bg-stone-100 dark:text-stone-300 dark:hover:bg-white/10',
-};
-
 export function Button({
   children,
   variant = 'primary',
   size = 'md',
   className = '',
+  style = {},
   ...props
 }) {
   const sizes = {
-    sm: 'px-3 py-1.5 text-xs',
-    md: 'px-4 py-2 text-sm',
-    lg: 'px-5 py-2.5 text-sm',
+    sm: 'min-h-[36px] px-3 py-1.5 text-xs',
+    md: 'min-h-[40px] px-4 py-2 text-sm',
+    lg: 'min-h-[44px] px-5 py-2.5 text-sm',
   };
+
+  const stylesByVariant = {
+    primary: {
+      backgroundColor: 'var(--cobalt)',
+      color: 'var(--cobalt-ink)',
+    },
+    secondary: {
+      backgroundColor: 'var(--surface-subtle)',
+      color: 'var(--ink-primary)',
+      border: '1px solid var(--line)',
+    },
+    outline: {
+      backgroundColor: 'transparent',
+      color: 'var(--ink-primary)',
+      border: '1px solid var(--line-strong)',
+    },
+    danger: {
+      backgroundColor: 'var(--brick)',
+      color: '#FFFFFF',
+    },
+    ghost: {
+      backgroundColor: 'transparent',
+      color: 'var(--ink-muted)',
+    },
+  };
+
   return (
     <button
-      className={`inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed ${BUTTON_VARIANTS[variant]} ${sizes[size]} ${className}`}
+      className={`inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition hover:opacity-90 active:scale-[0.99] cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed ${sizes[size]} ${className}`}
+      style={{ ...stylesByVariant[variant], ...style }}
       {...props}
     >
       {children}
@@ -43,45 +62,78 @@ export function Button({
   );
 }
 
-const BADGE_COLORS = {
-  emerald: 'bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/20',
-  amber: 'bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/20',
-  sky: 'bg-sky-500/15 text-sky-700 dark:text-sky-300 border-sky-500/20',
-  rose: 'bg-rose-500/15 text-rose-700 dark:text-rose-300 border-rose-500/20',
-  stone: 'bg-stone-200/70 text-stone-700 dark:bg-white/10 dark:text-stone-300 border-stone-300/60 dark:border-white/10',
+const BADGE_MAP = {
+  cobalt: { bg: 'var(--cobalt-soft)', fg: 'var(--cobalt)' },
+  ochre: { bg: 'var(--ochre-soft)', fg: 'var(--ochre)' },
+  sage: { bg: 'var(--sage-soft)', fg: 'var(--sage)' },
+  brick: { bg: 'var(--brick-soft)', fg: 'var(--brick)' },
+  neutral: { bg: 'var(--surface-subtle)', fg: 'var(--ink-muted)' },
+  // Aliases kept so existing pages work cleanly before each page's redesign pass
+  emerald: { bg: 'var(--sage-soft)', fg: 'var(--sage)' },
+  amber: { bg: 'var(--ochre-soft)', fg: 'var(--ochre)' },
+  sky: { bg: 'var(--cobalt-soft)', fg: 'var(--cobalt)' },
+  rose: { bg: 'var(--brick-soft)', fg: 'var(--brick)' },
+  stone: { bg: 'var(--surface-subtle)', fg: 'var(--ink-muted)' },
 };
 
-export function Badge({ children, color = 'stone', className = '' }) {
+export function Badge({ children, color = 'neutral', className = '' }) {
+  const palette = BADGE_MAP[color] || BADGE_MAP.neutral;
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-medium ${BADGE_COLORS[color]} ${className}`}
+      className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${className}`}
+      style={{ backgroundColor: palette.bg, color: palette.fg }}
     >
       {children}
     </span>
   );
 }
 
-export function Input({ label, error, className = '', ...props }) {
+export function Input({ label, hint, error, className = '', ...props }) {
   return (
     <label className="block space-y-1.5">
-      {label && <span className="text-xs font-semibold text-stone-600 dark:text-stone-300">{label}</span>}
+      {label && (
+        <span className="block text-xs font-semibold text-[var(--ink-primary)]">
+          {label}
+        </span>
+      )}
       <input
-        className={`w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-sm text-stone-900 placeholder:text-stone-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 dark:border-white/10 dark:bg-[#0c0d10] dark:text-stone-100 ${className}`}
+        className={`min-h-[42px] w-full rounded-lg border px-3.5 py-2 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] transition ${className}`}
+        style={{
+          backgroundColor: 'var(--surface-canvas)',
+          borderColor: error ? 'var(--brick)' : 'var(--line)',
+        }}
         {...props}
       />
-      {error && <span className="text-xs text-rose-500">{error}</span>}
+      {error ? (
+        <span className="block text-xs" style={{ color: 'var(--brick)' }}>{error}</span>
+      ) : hint ? (
+        <span className="block text-xs text-[var(--ink-muted)]">{hint}</span>
+      ) : null}
     </label>
   );
 }
 
-export function Textarea({ label, className = '', ...props }) {
+export function Textarea({ label, hint, error, className = '', ...props }) {
   return (
     <label className="block space-y-1.5">
-      {label && <span className="text-xs font-semibold text-stone-600 dark:text-stone-300">{label}</span>}
+      {label && (
+        <span className="block text-xs font-semibold text-[var(--ink-primary)]">
+          {label}
+        </span>
+      )}
       <textarea
-        className={`w-full rounded-xl border border-stone-300 bg-white px-3.5 py-2 text-sm text-stone-900 placeholder:text-stone-400 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 dark:border-white/10 dark:bg-[#0c0d10] dark:text-stone-100 ${className}`}
+        className={`w-full rounded-lg border px-3.5 py-2.5 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)] transition ${className}`}
+        style={{
+          backgroundColor: 'var(--surface-canvas)',
+          borderColor: error ? 'var(--brick)' : 'var(--line)',
+        }}
         {...props}
       />
+      {error ? (
+        <span className="block text-xs" style={{ color: 'var(--brick)' }}>{error}</span>
+      ) : hint ? (
+        <span className="block text-xs text-[var(--ink-muted)]">{hint}</span>
+      ) : null}
     </label>
   );
 }
@@ -89,9 +141,17 @@ export function Textarea({ label, className = '', ...props }) {
 export function Select({ label, children, className = '', ...props }) {
   return (
     <label className="block space-y-1.5">
-      {label && <span className="text-xs font-semibold text-stone-600 dark:text-stone-300">{label}</span>}
+      {label && (
+        <span className="block text-xs font-semibold text-[var(--ink-primary)]">
+          {label}
+        </span>
+      )}
       <select
-        className={`w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm text-stone-900 focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20 dark:border-white/10 dark:bg-[#0c0d10] dark:text-stone-100 ${className}`}
+        className={`min-h-[42px] w-full rounded-lg border px-3 py-2 text-sm text-[var(--ink-primary)] ${className}`}
+        style={{
+          backgroundColor: 'var(--surface-canvas)',
+          borderColor: 'var(--line)',
+        }}
         {...props}
       >
         {children}
@@ -103,34 +163,142 @@ export function Select({ label, children, className = '', ...props }) {
 export function Modal({ open, title, onClose, children }) {
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
-      <div className="w-full max-w-lg rounded-2xl border border-stone-200 bg-white p-6 shadow-2xl dark:border-white/10 dark:bg-[#14161c] max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between border-b border-stone-200 pb-3 dark:border-white/10">
-          <h3 className="text-lg font-bold text-stone-900 dark:text-white">{title}</h3>
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-4 backdrop-blur-[2px]">
+      <div
+        role="dialog"
+        aria-modal="true"
+        className="passbook-card w-full max-w-lg rounded-2xl p-6 max-h-[90vh] overflow-y-auto"
+      >
+        <div
+          className="flex items-center justify-between pb-3 mb-4"
+          style={{ borderBottom: '1px solid var(--line)' }}
+        >
+          <h3 className="text-lg font-bold text-[var(--ink-primary)]">{title}</h3>
           <button
             onClick={onClose}
-            className="rounded-lg p-1.5 text-stone-500 hover:bg-stone-100 dark:hover:bg-white/10 cursor-pointer"
+            aria-label="Close dialog"
+            className="rounded-lg p-1.5 text-[var(--ink-muted)] hover:bg-[var(--surface-subtle)] cursor-pointer"
           >
             <X className="h-4 w-4" />
           </button>
         </div>
-        <div className="mt-4">{children}</div>
+        {children}
       </div>
     </div>
   );
 }
 
-export function Alert({ type = 'error', children }) {
-  if (!children) return null;
-  const styles =
-    type === 'success'
-      ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-      : type === 'warning'
-      ? 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300'
-      : 'border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300';
+export function Drawer({ open, title, subtitle, onClose, children }) {
+  if (!open) return null;
   return (
-    <div className={`rounded-xl border px-4 py-3 text-sm ${styles}`}>
-      {children}
+    <div className="fixed inset-0 z-50 flex justify-end bg-black/45 backdrop-blur-[2px]">
+      <div className="fixed inset-0" onClick={onClose} />
+      <aside
+        role="dialog"
+        aria-modal="true"
+        className="animate-drawer relative z-10 flex h-full w-full max-w-md flex-col border-l shadow-2xl"
+        style={{
+          backgroundColor: 'var(--surface-elevated)',
+          borderColor: 'var(--line)',
+        }}
+      >
+        <div
+          className="flex items-start justify-between gap-3 px-6 py-4"
+          style={{ borderBottom: '1px solid var(--line)' }}
+        >
+          <div className="min-w-0">
+            <h3 className="text-lg font-bold text-[var(--ink-primary)] truncate">{title}</h3>
+            {subtitle && (
+              <p className="text-xs text-[var(--ink-muted)] mt-0.5">{subtitle}</p>
+            )}
+          </div>
+          <button
+            onClick={onClose}
+            aria-label="Close drawer"
+            className="rounded-lg p-1.5 text-[var(--ink-muted)] hover:bg-[var(--surface-subtle)] cursor-pointer shrink-0"
+          >
+            <X className="h-4 w-4" />
+          </button>
+        </div>
+        <div className="flex-1 overflow-y-auto px-6 py-5">{children}</div>
+      </aside>
+    </div>
+  );
+}
+
+export function ConfirmDialog({
+  open,
+  title,
+  description,
+  confirmLabel = 'Confirm',
+  danger = false,
+  loading = false,
+  onConfirm,
+  onClose,
+}) {
+  return (
+    <Modal open={open} title={title} onClose={onClose}>
+      <p className="text-sm text-[var(--ink-muted)] leading-relaxed">{description}</p>
+      <div className="mt-6 flex justify-end gap-2">
+        <Button variant="secondary" onClick={onClose} disabled={loading}>
+          Cancel
+        </Button>
+        <Button variant={danger ? 'danger' : 'primary'} onClick={onConfirm} disabled={loading}>
+          {loading ? 'Working...' : confirmLabel}
+        </Button>
+      </div>
+    </Modal>
+  );
+}
+
+export function Alert({ type = 'error', children, action = null }) {
+  if (!children) return null;
+  const map = {
+    success: { bg: 'var(--sage-soft)', fg: 'var(--sage)' },
+    warning: { bg: 'var(--ochre-soft)', fg: 'var(--ochre)' },
+    error: { bg: 'var(--brick-soft)', fg: 'var(--brick)' },
+    info: { bg: 'var(--cobalt-soft)', fg: 'var(--cobalt)' },
+  };
+  const p = map[type] || map.error;
+  return (
+    <div
+      className="flex flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-3 text-sm"
+      style={{ backgroundColor: p.bg, color: p.fg, borderLeft: `3px solid ${p.fg}` }}
+    >
+      <div className="flex-1 text-[var(--ink-primary)]">{children}</div>
+      {action}
+    </div>
+  );
+}
+
+export function Skeleton({ className = '' }) {
+  return (
+    <div
+      className={`animate-pulse rounded-lg ${className}`}
+      style={{ backgroundColor: 'var(--surface-subtle)' }}
+    />
+  );
+}
+
+export function EmptyState({ icon: Icon, title, description, action = null }) {
+  return (
+    <div
+      className="rounded-xl border border-dashed px-6 py-10 text-center"
+      style={{ borderColor: 'var(--line-strong)', backgroundColor: 'var(--surface-elevated)' }}
+    >
+      {Icon && (
+        <div
+          className="mx-auto mb-3 flex h-11 w-11 items-center justify-center rounded-xl"
+          style={{ backgroundColor: 'var(--surface-subtle)', color: 'var(--ink-muted)' }}
+        >
+          <Icon className="h-5 w-5" />
+        </div>
+      )}
+      <h3 className="text-base font-bold text-[var(--ink-primary)]">{title}</h3>
+      {description && (
+        <p className="mx-auto mt-1 max-w-md text-sm text-[var(--ink-muted)]">{description}</p>
+      )}
+      {action && <div className="mt-4 flex justify-center">{action}</div>}
     </div>
   );
 }
@@ -142,19 +310,21 @@ export function statusColor(status) {
     case 'ACCEPTED':
     case 'PAID':
     case 'RESOLVED':
-      return 'emerald';
+    case 'OPEN':
+      return 'sage';
     case 'REQUESTED':
     case 'PENDING':
     case 'PROPOSED':
     case 'CREATED':
-      return 'amber';
+    case 'FULL':
+      return 'ochre';
     case 'DISPUTED':
     case 'CANCELLED':
     case 'DECLINED':
     case 'REJECTED':
     case 'FAILED':
-      return 'rose';
+      return 'brick';
     default:
-      return 'stone';
+      return 'neutral';
   }
 }

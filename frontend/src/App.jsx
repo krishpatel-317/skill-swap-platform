@@ -1,7 +1,8 @@
-import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom';
+import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { Loader2 } from 'lucide-react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
+import { ToastProvider } from './context/ToastContext';
 import Layout from './components/Layout';
 import LandingPage from './pages/LandingPage';
 import AuthPage from './pages/AuthPage';
@@ -16,17 +17,22 @@ import WalletPage from './pages/WalletPage';
 import ProfilePage from './pages/ProfilePage';
 import PassportPage from './pages/PassportPage';
 import AdminDisputesPage from './pages/AdminDisputesPage';
+import NotFoundPage from './pages/NotFoundPage';
 
 function Protected({ children, adminOnly = false }) {
   const { user, loading } = useAuth();
+  const location = useLocation();
   if (loading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-stone-50 dark:bg-[#0c0d10]">
-        <Loader2 className="h-8 w-8 animate-spin text-emerald-500" />
+      <div
+        className="min-h-screen flex items-center justify-center"
+        style={{ backgroundColor: 'var(--surface-canvas)' }}
+      >
+        <Loader2 className="h-8 w-8 animate-spin" style={{ color: 'var(--cobalt)' }} />
       </div>
     );
   }
-  if (!user) return <Navigate to="/auth" replace />;
+  if (!user) return <Navigate to="/auth" state={{ from: location }} replace />;
   if (adminOnly && user.role !== 'ADMIN') return <Navigate to="/dashboard" replace />;
   return <Layout>{children}</Layout>;
 }
@@ -34,35 +40,37 @@ function Protected({ children, adminOnly = false }) {
 export default function App() {
   return (
     <ThemeProvider>
-      <AuthProvider>
-        <BrowserRouter>
-          <Routes>
-            {/* Public routes */}
-            <Route path="/" element={<LandingPage />} />
-            <Route path="/auth" element={<AuthPage />} />
-            <Route path="/verify-email" element={<VerifyEmailPage />} />
-            <Route path="/passport/:username" element={<PassportPage />} />
+      <ToastProvider>
+        <AuthProvider>
+          <BrowserRouter>
+            <Routes>
+              {/* Public routes */}
+              <Route path="/" element={<LandingPage />} />
+              <Route path="/auth" element={<AuthPage />} />
+              <Route path="/verify-email" element={<VerifyEmailPage />} />
+              <Route path="/passport/:username" element={<PassportPage />} />
 
-            {/* Authenticated routes */}
-            <Route path="/dashboard" element={<Protected><DashboardPage /></Protected>} />
-            <Route path="/skills" element={<Protected><SkillsPage /></Protected>} />
-            <Route path="/matches" element={<Protected><MatchesPage /></Protected>} />
-            <Route path="/sessions" element={<Protected><SessionsPage /></Protected>} />
-            <Route path="/group-classes" element={<Protected><GroupClassesPage /></Protected>} />
-            <Route path="/notifications" element={<Protected><NotificationsPage /></Protected>} />
-            <Route path="/wallet" element={<Protected><WalletPage /></Protected>} />
-            <Route path="/profile" element={<Protected><ProfilePage /></Protected>} />
+              {/* Authenticated routes */}
+              <Route path="/dashboard" element={<Protected><DashboardPage /></Protected>} />
+              <Route path="/skills" element={<Protected><SkillsPage /></Protected>} />
+              <Route path="/matches" element={<Protected><MatchesPage /></Protected>} />
+              <Route path="/sessions" element={<Protected><SessionsPage /></Protected>} />
+              <Route path="/group-classes" element={<Protected><GroupClassesPage /></Protected>} />
+              <Route path="/notifications" element={<Protected><NotificationsPage /></Protected>} />
+              <Route path="/wallet" element={<Protected><WalletPage /></Protected>} />
+              <Route path="/profile" element={<Protected><ProfilePage /></Protected>} />
 
-            {/* Admin-only route */}
-            <Route
-              path="/admin/disputes"
-              element={<Protected adminOnly><AdminDisputesPage /></Protected>}
-            />
+              {/* Admin-only route */}
+              <Route
+                path="/admin/disputes"
+                element={<Protected adminOnly><AdminDisputesPage /></Protected>}
+              />
 
-            <Route path="*" element={<Navigate to="/" replace />} />
-          </Routes>
-        </BrowserRouter>
-      </AuthProvider>
+              <Route path="*" element={<NotFoundPage />} />
+            </Routes>
+          </BrowserRouter>
+        </AuthProvider>
+      </ToastProvider>
     </ThemeProvider>
   );
 }

@@ -6,37 +6,56 @@ import {
   Star,
   Award,
   MailWarning,
-  ArrowRight,
   CalendarClock,
   RefreshCw,
+  Sparkles,
+  Plus,
+  RotateCw,
 } from 'lucide-react';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
-import { Alert, Badge, Button, Card, statusColor } from '../components/Ui';
+import { useToast } from '../context/ToastContext';
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  EmptyState,
+  Skeleton,
+  statusColor,
+} from '../components/Ui';
 
 export default function DashboardPage() {
-  const { user, refreshUser } = useAuth();
+  const { user } = useAuth();
+  const toast = useToast();
+  const [loading, setLoading] = useState(true);
   const [wallet, setWallet] = useState(null);
   const [sessions, setSessions] = useState([]);
   const [swapRequests, setSwapRequests] = useState([]);
   const [matches, setMatches] = useState({ directMatches: [], circleMatches: [] });
-  const [msg, setMsg] = useState('');
+  const [mySkills, setMySkills] = useState([]);
   const [err, setErr] = useState('');
+  const [busyId, setBusyId] = useState(null);
 
   const load = async () => {
+    setErr('');
     try {
-      const [w, s, r, m] = await Promise.all([
+      const [w, s, r, m, sk] = await Promise.all([
         api.get('/wallet/me'),
         api.get('/sessions/my'),
         api.get('/swap-requests/my'),
         api.get('/matches'),
+        api.get('/skills/my'),
       ]);
       setWallet(w);
       setSessions(s);
       setSwapRequests(r);
       setMatches(m);
+      setMySkills(sk);
     } catch (e) {
       setErr(e.message);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -45,52 +64,55 @@ export default function DashboardPage() {
   }, []);
 
   const resendVerification = async () => {
-    setErr('');
-    setMsg('');
     try {
       await api.post('/auth/resend-verification');
-      setMsg('Verification link logged to the backend console. Open that link to earn +3 credits!');
+      toast.success('Verification link logged to the backend console.');
     } catch (e) {
-      setErr(e.message);
+      toast.error(e.message);
     }
   };
 
-  const acceptSwap = async (id) => {
+  const respondSwap = async (id, action) => {
+    setBusyId(id);
     try {
-      await api.put(`/swap-requests/${id}/accept`);
+      await api.put(`/swap-requests/${id}/${action}`);
+      toast.success(action === 'accept' ? 'Swap request accepted.' : 'Swap request rejected.');
       await load();
     } catch (e) {
-      setErr(e.message);
-    }
-  };
-
-  const rejectSwap = async (id) => {
-    try {
-      await api.put(`/swap-requests/${id}/reject`);
-      await load();
-    } catch (e) {
-      setErr(e.message);
+      toast.error(e.message);
+    } finally {
+      setBusyId(null);
     }
   };
 
   const upcomingSessions = sessions
     .filter((s) => s.status === 'REQUESTED' || s.status === 'ACCEPTED')
     .slice(0, 4);
-
   const pendingSwaps = swapRequests.filter((r) => r.status === 'PENDING');
+  const boostActive = user?.boostUntil && new Date(user.boostUntil) > new Date();
+
+  const milestoneProgress = wallet
+    ? ((wallet.uniqueLearnersTaught % 5) / 5) * 100
+    : 0;
 
   return (
     <div className="space-y-6">
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-extrabold tracking-tight text-stone-900 dark:text-white">
-            Hi, {user?.displayName || user?.username}
+          <h1 className="font-display text-3xl font-bold text-[var(--ink-primary)]">
+            Welcome back, {user?.displayName || user?.username}
           </h1>
-          <p className="text-sm text-stone-500 dark:text-stone-400">
-            Your upcoming sessions, matches, swap requests, and credit wallet.
+          <p className="mt-1 text-sm text-[var(--ink-muted)]">
+            Your upcoming sessions, matches, requests, and credit balance.
           </p>
         </div>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
+          {boostActive && (
+            <Badge color="ochre">
+              <Sparkles className="h-3.5 w-3.5" />
+              Boost active
+            </Badge>
+          )}
           <Link to="/skills">
             <Button variant="secondary" size="sm">Explore skills</Button>
           </Link>
@@ -101,92 +123,138 @@ export default function DashboardPage() {
       </div>
 
       {!user?.emailVerified && (
-        <Alert type="warning">
-          <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <div className="flex items-center gap-2">
-              <MailWarning className="h-4 w-4 shrink-0" />
-              <span>Verify your email to unlock your <strong>+3 free signup credits</strong>.</span>
-            </div>
+        <Alert
+          type="warning"
+          action={
             <Button size="sm" variant="secondary" onClick={resendVerification}>
               Resend link
             </Button>
-          </div>
+          }
+        >
+          <span className="flex items-center gap-2">
+            <MailWarning className="h-4 w-4 shrink-0" style={{ color: 'var(--ochre)' }} />
+            Verify your email to claim your 3 free welcome credits.
+          </span>
         </Alert>
       )}
 
-      {msg && <Alert type="success">{msg}</Alert>}
-      {err && <Alert type="error">{err}</Alert>}
+      {err && (
+        <Alert
+          type="error"
+          action={
+            <Button size="sm" variant="secondary" onClick={load}>
+              <RotateCw className="h-3.5 w-3.5" /> Retry
+            </Button>
+          }
+        >
+          {err}
+        </Alert>
+      )}
 
-      {/* Stat Cards */}
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Card className="p-5">
-          <div className="flex items-center justify-between text-stone-500 dark:text-stone-400 text-xs font-semibold">
-            <span>Available Credits</span>
-            <Wallet className="h-4 w-4 text-emerald-500" />
-          </div>
-          <p className="mt-2 text-3xl font-extrabold text-stone-900 dark:text-white">
-            {wallet?.availableCredits ?? '—'}
-          </p>
-          <Link to="/wallet" className="mt-1 inline-block text-xs font-medium text-emerald-600 dark:text-emerald-400 hover:underline">
-            Buy credits / view ledger →
-          </Link>
-        </Card>
+      {/* Stat strip */}
+      {loading ? (
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {[1, 2, 3, 4].map((i) => (
+            <Card key={i} className="p-5 space-y-3">
+              <Skeleton className="h-3 w-24" />
+              <Skeleton className="h-8 w-16" />
+              <Skeleton className="h-3 w-32" />
+            </Card>
+          ))}
+        </div>
+      ) : (
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <Card className="p-5" accent="var(--ochre)">
+            <div className="flex items-center justify-between text-xs font-semibold text-[var(--ink-muted)]">
+              <span>Available credits</span>
+              <Wallet className="h-4 w-4" style={{ color: 'var(--ochre)' }} />
+            </div>
+            <p className="mt-2 font-display text-3xl font-bold tabular-nums text-[var(--ink-primary)]">
+              {wallet?.availableCredits ?? 0}
+            </p>
+            <Link to="/wallet" className="mt-1 inline-block text-xs font-semibold hover:underline" style={{ color: 'var(--cobalt)' }}>
+              Open wallet &amp; ledger
+            </Link>
+          </Card>
 
-        <Card className="p-5">
-          <div className="flex items-center justify-between text-stone-500 dark:text-stone-400 text-xs font-semibold">
-            <span>Locked in Escrow</span>
-            <Lock className="h-4 w-4 text-amber-500" />
-          </div>
-          <p className="mt-2 text-3xl font-extrabold text-stone-900 dark:text-white">
-            {wallet?.lockedCredits ?? '—'}
-          </p>
-          <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
-            Refunded after session completes
-          </p>
-        </Card>
+          <Card className="p-5">
+            <div className="flex items-center justify-between text-xs font-semibold text-[var(--ink-muted)]">
+              <span>Locked in escrow</span>
+              <Lock className="h-4 w-4" style={{ color: 'var(--ink-muted)' }} />
+            </div>
+            <p className="mt-2 font-display text-3xl font-bold tabular-nums text-[var(--ink-primary)]">
+              {wallet?.lockedCredits ?? 0}
+            </p>
+            <p className="mt-1 text-xs text-[var(--ink-muted)]">
+              Refunded when sessions finish
+            </p>
+          </Card>
 
-        <Card className="p-5">
-          <div className="flex items-center justify-between text-stone-500 dark:text-stone-400 text-xs font-semibold">
-            <span>Unique Learners Taught</span>
-            <Award className="h-4 w-4 text-sky-500" />
-          </div>
-          <p className="mt-2 text-3xl font-extrabold text-stone-900 dark:text-white">
-            {wallet?.uniqueLearnersTaught ?? 0}
-          </p>
-          <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
-            {wallet ? `${wallet.nextMilestoneIn} more for +2 bonus credits` : ''}
-          </p>
-        </Card>
+          <Card className="p-5">
+            <div className="flex items-center justify-between text-xs font-semibold text-[var(--ink-muted)]">
+              <span>Bonus progress</span>
+              <Award className="h-4 w-4" style={{ color: 'var(--sage)' }} />
+            </div>
+            <p className="mt-2 font-display text-3xl font-bold tabular-nums text-[var(--ink-primary)]">
+              {wallet?.uniqueLearnersTaught ?? 0} taught
+            </p>
+            <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full" style={{ backgroundColor: 'var(--surface-subtle)' }}>
+              <div
+                className="h-full rounded-full transition-all"
+                style={{ width: `${milestoneProgress}%`, backgroundColor: 'var(--sage)' }}
+              />
+            </div>
+            <p className="mt-1 text-xs text-[var(--ink-muted)]">
+              {wallet?.nextMilestoneIn ?? 5} more unique learner(s) for +2 credits
+            </p>
+          </Card>
 
-        <Card className="p-5">
-          <div className="flex items-center justify-between text-stone-500 dark:text-stone-400 text-xs font-semibold">
-            <span>Rating</span>
-            <Star className="h-4 w-4 text-amber-400" />
-          </div>
-          <p className="mt-2 text-3xl font-extrabold text-stone-900 dark:text-white">
-            {user?.reviewCount ? Number(user.avgRating).toFixed(1) : 'New'}
-          </p>
-          <p className="mt-1 text-xs text-stone-500 dark:text-stone-400">
-            {user?.reviewCount ?? 0} reviews · {user?.completedTeachCount ?? 0} taught
-          </p>
-        </Card>
-      </div>
+          <Card className="p-5">
+            <div className="flex items-center justify-between text-xs font-semibold text-[var(--ink-muted)]">
+              <span>Peer rating</span>
+              <Star className="h-4 w-4" style={{ color: 'var(--ochre)' }} />
+            </div>
+            <p className="mt-2 font-display text-3xl font-bold tabular-nums text-[var(--ink-primary)]">
+              {user?.reviewCount ? Number(user.avgRating).toFixed(1) : 'New'}
+            </p>
+            <p className="mt-1 text-xs text-[var(--ink-muted)]">
+              {user?.reviewCount ?? 0} reviews, {user?.completedTeachCount ?? 0} taught
+            </p>
+          </Card>
+        </div>
+      )}
 
-      {/* Upcoming Sessions + Matches */}
+      {/* First-run prompt when user has 0 skills */}
+      {!loading && mySkills.length === 0 && (
+        <EmptyState
+          icon={Plus}
+          title="Add your first skills to unlock matching"
+          description="List at least one skill you can teach and one you want to learn so SkillSwap can match you with direct swaps and 3-person circles."
+          action={<Link to="/skills"><Button>Add skills</Button></Link>}
+        />
+      )}
+
+      {/* Main grid */}
       <div className="grid gap-5 lg:grid-cols-2">
         <Card className="p-5">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="flex items-center gap-2 font-bold text-stone-900 dark:text-white">
-              <CalendarClock className="h-4 w-4 text-emerald-500" />
-              Upcoming Sessions
+          <div className="flex items-center justify-between pb-3 mb-4" style={{ borderBottom: '1px solid var(--line)' }}>
+            <h2 className="flex items-center gap-2 font-display text-lg font-bold text-[var(--ink-primary)]">
+              <CalendarClock className="h-4 w-4" style={{ color: 'var(--cobalt)' }} />
+              Upcoming sessions
             </h2>
-            <Link to="/sessions" className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline">
+            <Link to="/sessions" className="text-xs font-semibold hover:underline" style={{ color: 'var(--cobalt)' }}>
               View all
             </Link>
           </div>
-          {upcomingSessions.length === 0 ? (
-            <p className="text-sm text-stone-500 dark:text-stone-400 py-6 text-center">
-              No upcoming sessions yet. Explore skills to book one!
+
+          {loading ? (
+            <div className="space-y-3">
+              <Skeleton className="h-16 w-full" />
+              <Skeleton className="h-16 w-full" />
+            </div>
+          ) : upcomingSessions.length === 0 ? (
+            <p className="py-8 text-center text-sm text-[var(--ink-muted)]">
+              No upcoming sessions scheduled yet.
             </p>
           ) : (
             <div className="space-y-3">
@@ -194,14 +262,13 @@ export default function DashboardPage() {
                 <Link
                   key={s.id}
                   to="/sessions"
-                  className="flex items-center justify-between rounded-xl border border-stone-200 p-3.5 hover:border-emerald-500/40 dark:border-white/10 transition"
+                  className="flex items-center justify-between gap-3 rounded-xl p-3.5 transition hover:opacity-90"
+                  style={{ backgroundColor: 'var(--surface-canvas)', border: '1px solid var(--line)' }}
                 >
-                  <div>
-                    <p className="font-semibold text-sm text-stone-900 dark:text-white">
-                      {s.skillName}
-                    </p>
-                    <p className="text-xs text-stone-500 dark:text-stone-400">
-                      {s.teacherUsername} → {s.learnerUsername} · {new Date(s.scheduledAt).toLocaleString()}
+                  <div className="min-w-0">
+                    <p className="truncate font-semibold text-sm text-[var(--ink-primary)]">{s.skillName}</p>
+                    <p className="truncate text-xs text-[var(--ink-muted)]">
+                      {s.teacherUsername} with {s.learnerUsername} on {new Date(s.scheduledAt).toLocaleDateString()}
                     </p>
                   </div>
                   <Badge color={statusColor(s.status)}>{s.status}</Badge>
@@ -212,52 +279,62 @@ export default function DashboardPage() {
         </Card>
 
         <Card className="p-5">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="flex items-center gap-2 font-bold text-stone-900 dark:text-white">
-              <RefreshCw className="h-4 w-4 text-sky-500" />
-              Top Matches
+          <div className="flex items-center justify-between pb-3 mb-4" style={{ borderBottom: '1px solid var(--line)' }}>
+            <h2 className="flex items-center gap-2 font-display text-lg font-bold text-[var(--ink-primary)]">
+              <RefreshCw className="h-4 w-4" style={{ color: 'var(--sage)' }} />
+              Top matches
             </h2>
-            <Link to="/matches" className="text-xs font-semibold text-emerald-600 dark:text-emerald-400 hover:underline">
+            <Link to="/matches" className="text-xs font-semibold hover:underline" style={{ color: 'var(--cobalt)' }}>
               See all
             </Link>
           </div>
-          {matches.directMatches.length === 0 && matches.circleMatches.length === 0 ? (
-            <p className="text-sm text-stone-500 dark:text-stone-400 py-6 text-center">
-              Add at least one TEACH and one LEARN skill to get matched.
+
+          {loading ? (
+            <div className="space-y-3">
+              <Skeleton className="h-16 w-full" />
+              <Skeleton className="h-16 w-full" />
+            </div>
+          ) : matches.directMatches.length === 0 && matches.circleMatches.length === 0 ? (
+            <p className="py-8 text-center text-sm text-[var(--ink-muted)]">
+              No matches yet. Add a teach and a learn skill to see options here.
             </p>
           ) : (
             <div className="space-y-3">
               {matches.directMatches.slice(0, 2).map((m, idx) => (
-                <div
+                <Link
                   key={`d-${idx}`}
-                  className="flex items-center justify-between rounded-xl border border-stone-200 p-3.5 dark:border-white/10"
+                  to="/matches"
+                  className="flex items-center justify-between gap-3 rounded-xl p-3.5"
+                  style={{ backgroundColor: 'var(--surface-canvas)', border: '1px solid var(--line)' }}
                 >
-                  <div className="text-sm">
-                    <p className="font-semibold text-stone-900 dark:text-white">
-                      Direct swap with @{m.partnerUsername}
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-[var(--ink-primary)]">
+                      Swap with @{m.partnerUsername}
                     </p>
-                    <p className="text-xs text-stone-500 dark:text-stone-400">
-                      You teach {m.youTeach.skillDisplayName} ↔ {m.theyTeach.skillDisplayName}
+                    <p className="truncate text-xs text-[var(--ink-muted)]">
+                      {m.youTeach.skillDisplayName} for {m.theyTeach.skillDisplayName}
                     </p>
                   </div>
-                  <Badge color="emerald">Direct</Badge>
-                </div>
+                  <Badge color="sage">Direct</Badge>
+                </Link>
               ))}
               {matches.circleMatches.slice(0, 2).map((c, idx) => (
-                <div
+                <Link
                   key={`c-${idx}`}
-                  className="flex items-center justify-between rounded-xl border border-stone-200 p-3.5 dark:border-white/10"
+                  to="/matches"
+                  className="flex items-center justify-between gap-3 rounded-xl p-3.5"
+                  style={{ backgroundColor: 'var(--surface-canvas)', border: '1px solid var(--line)' }}
                 >
-                  <div className="text-sm">
-                    <p className="font-semibold text-stone-900 dark:text-white">
-                      3-Person Circle
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-semibold text-[var(--ink-primary)]">
+                      3-person circle
                     </p>
-                    <p className="text-xs text-stone-500 dark:text-stone-400">
-                      {c.legs.map((l) => `@${l.fromUsername}`).join(' → ')} → @{c.legs[0].fromUsername}
+                    <p className="truncate text-xs text-[var(--ink-muted)]">
+                      {c.legs.map((l) => `@${l.fromUsername}`).join(', ')}
                     </p>
                   </div>
-                  <Badge color="sky">Circle</Badge>
-                </div>
+                  <Badge color="cobalt">Circle</Badge>
+                </Link>
               ))}
             </div>
           )}
@@ -265,33 +342,44 @@ export default function DashboardPage() {
       </div>
 
       {/* Pending Swap Requests */}
-      {pendingSwaps.length > 0 && (
-        <Card className="p-5">
-          <h2 className="font-bold text-stone-900 dark:text-white mb-4">
-            Pending Swap Requests ({pendingSwaps.length})
+      {!loading && pendingSwaps.length > 0 && (
+        <Card className="p-5" accent="var(--ochre)">
+          <h2 className="font-display text-lg font-bold text-[var(--ink-primary)] mb-4">
+            Pending swap requests ({pendingSwaps.length})
           </h2>
           <div className="space-y-3">
-            {pendingSwaps.map((r) => (
-              <div
-                key={r.id}
-                className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-xl border border-stone-200 p-3.5 dark:border-white/10"
-              >
-                <div>
-                  <p className="text-sm font-semibold text-stone-900 dark:text-white">
-                    @{r.senderUsername} offered <span className="text-emerald-600 dark:text-emerald-400">{r.offeredSkillName}</span> for <span className="text-sky-600 dark:text-sky-400">{r.requestedSkillName}</span>
-                  </p>
-                  <p className="text-xs text-stone-500 dark:text-stone-400 mt-0.5">“{r.message}”</p>
-                </div>
-                {r.receiverId === user?.id ? (
-                  <div className="flex gap-2">
-                    <Button size="sm" onClick={() => acceptSwap(r.id)}>Accept</Button>
-                    <Button size="sm" variant="secondary" onClick={() => rejectSwap(r.id)}>Reject</Button>
+            {pendingSwaps.map((r) => {
+              const partnerUsername = r.receiverId === user?.id ? r.senderUsername : r.receiverUsername;
+              return (
+                <div
+                  key={r.id}
+                  className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-xl p-3.5"
+                  style={{ backgroundColor: 'var(--surface-canvas)', border: '1px solid var(--line)' }}
+                >
+                  <div>
+                    <p className="text-sm font-semibold text-[var(--ink-primary)]">
+                      <Link to={`/passport/${partnerUsername}`} className="hover:underline" style={{ color: 'var(--cobalt)' }}>
+                        @{r.senderUsername}
+                      </Link>{' '}
+                      offered {r.offeredSkillName} for {r.requestedSkillName}
+                    </p>
+                    <p className="mt-0.5 text-xs text-[var(--ink-muted)]">“{r.message}”</p>
                   </div>
-                ) : (
-                  <Badge color="amber">Awaiting reply</Badge>
-                )}
-              </div>
-            ))}
+                  {r.receiverId === user?.id ? (
+                    <div className="flex gap-2">
+                      <Button size="sm" disabled={busyId === r.id} onClick={() => respondSwap(r.id, 'accept')}>
+                        Accept
+                      </Button>
+                      <Button size="sm" variant="secondary" disabled={busyId === r.id} onClick={() => respondSwap(r.id, 'reject')}>
+                        Reject
+                      </Button>
+                    </div>
+                  ) : (
+                    <Badge color="ochre">Waiting for reply</Badge>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </Card>
       )}

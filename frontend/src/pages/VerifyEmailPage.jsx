@@ -1,9 +1,9 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
-import { CheckCircle2, XCircle, Loader2 } from 'lucide-react';
+import { CheckCircle2, XCircle, Loader2, ArrowLeftRight } from 'lucide-react';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
-import { Card, Button } from '../components/Ui';
+import { Button, Card } from '../components/Ui';
 
 export default function VerifyEmailPage() {
   const [params] = useSearchParams();
@@ -13,12 +13,15 @@ export default function VerifyEmailPage() {
 
   useEffect(() => {
     if (!token) {
-      setState({ status: 'error', message: 'Missing verification token in link.' });
+      setState({ status: 'error', message: 'Verification token is missing from the link.' });
       return;
     }
     api.post('/auth/verify-email', { token })
       .then((res) => {
-        setState({ status: 'success', message: res.message || 'Email verified! +3 credits added.' });
+        setState({
+          status: 'success',
+          message: res.message || 'Your email is verified and your welcome credits are unlocked.',
+        });
         refreshUser();
       })
       .catch((err) => {
@@ -27,35 +30,51 @@ export default function VerifyEmailPage() {
   }, [token, refreshUser]);
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-stone-50 dark:bg-[#0c0d10] p-4">
-      <Card className="max-w-md w-full p-8 text-center space-y-4">
+    <div
+      className="min-h-screen flex items-center justify-center p-4"
+      style={{ backgroundColor: 'var(--surface-canvas)' }}
+    >
+      <Card className="w-full max-w-md p-8 text-center space-y-5">
+        <div className="flex items-center justify-center gap-2 font-display font-extrabold text-[var(--ink-primary)]">
+          <span
+            className="flex h-8 w-8 items-center justify-center rounded-xl"
+            style={{ backgroundColor: 'var(--cobalt)', color: 'var(--cobalt-ink)' }}
+          >
+            <ArrowLeftRight className="h-4 w-4" />
+          </span>
+          SkillSwap
+        </div>
+
         {state.status === 'loading' && (
-          <>
-            <Loader2 className="h-10 w-10 animate-spin text-emerald-500 mx-auto" />
-            <h1 className="text-xl font-bold">Verifying your email...</h1>
-          </>
+          <div className="space-y-3 py-4">
+            <Loader2 className="mx-auto h-10 w-10 animate-spin" style={{ color: 'var(--cobalt)' }} />
+            <h1 className="font-display text-xl font-bold">Checking your link</h1>
+            <p className="text-sm text-[var(--ink-muted)]">Verifying your token with the server.</p>
+          </div>
         )}
+
         {state.status === 'success' && (
-          <>
-            <CheckCircle2 className="h-12 w-12 text-emerald-500 mx-auto" />
-            <h1 className="text-xl font-bold">Email Verified!</h1>
-            <p className="text-sm text-stone-500 dark:text-stone-400">
-              {state.message} You received your +3 welcome credits (once per account).
+          <div className="space-y-3 py-2">
+            <CheckCircle2 className="mx-auto h-12 w-12" style={{ color: 'var(--sage)' }} />
+            <h1 className="font-display text-2xl font-bold">Email verified</h1>
+            <p className="text-sm text-[var(--ink-muted)]">
+              {state.message} Up to 3 welcome credits are added once per account.
             </p>
-            <Link to="/dashboard">
-              <Button className="mt-2">Go to Dashboard</Button>
-            </Link>
-          </>
+            <div className="pt-2">
+              <Link to="/dashboard"><Button>Open dashboard</Button></Link>
+            </div>
+          </div>
         )}
+
         {state.status === 'error' && (
-          <>
-            <XCircle className="h-12 w-12 text-rose-500 mx-auto" />
-            <h1 className="text-xl font-bold">Verification Failed</h1>
-            <p className="text-sm text-stone-500 dark:text-stone-400">{state.message}</p>
-            <Link to="/dashboard">
-              <Button variant="secondary" className="mt-2">Back to Dashboard</Button>
-            </Link>
-          </>
+          <div className="space-y-3 py-2">
+            <XCircle className="mx-auto h-12 w-12" style={{ color: 'var(--brick)' }} />
+            <h1 className="font-display text-2xl font-bold">Link expired or invalid</h1>
+            <p className="text-sm text-[var(--ink-muted)]">{state.message}</p>
+            <div className="pt-2">
+              <Link to="/dashboard"><Button variant="secondary">Return to dashboard</Button></Link>
+            </div>
+          </div>
         )}
       </Card>
     </div>

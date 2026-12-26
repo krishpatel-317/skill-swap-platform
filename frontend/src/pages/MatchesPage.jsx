@@ -1,23 +1,30 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, RefreshCw, Users, Check, X } from 'lucide-react';
+import { Link } from 'react-router-dom';
+import { RefreshCw, Users, Check, X, Clock } from 'lucide-react';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
-import { Alert, Badge, Button, Card, statusColor } from '../components/Ui';
+import { useToast } from '../context/ToastContext';
+import { Alert, Badge, Button, Card, EmptyState, Skeleton, statusColor } from '../components/Ui';
 
 export default function MatchesPage() {
   const { user } = useAuth();
+  const toast = useToast();
+  const [loading, setLoading] = useState(true);
   const [matches, setMatches] = useState({ directMatches: [], circleMatches: [] });
   const [circles, setCircles] = useState([]);
-  const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
+  const [busy, setBusy] = useState('');
 
   const load = async () => {
+    setErr('');
     try {
       const [m, c] = await Promise.all([api.get('/matches'), api.get('/circles/my')]);
       setMatches(m);
       setCircles(c);
     } catch (e) {
       setErr(e.message);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -25,25 +32,25 @@ export default function MatchesPage() {
     load();
   }, []);
 
-  const sendDirectSwap = async (m) => {
-    setErr('');
-    setMsg('');
+  const sendDirectSwap = async (m, idx) => {
+    setBusy(`d-${idx}`);
     try {
       await api.post('/swap-requests', {
         receiverId: m.partnerId,
         offeredSkillId: m.youTeach.skillId,
         requestedSkillId: m.theyTeach.skillId,
-        message: `Hi @${m.partnerUsername}! Let's swap ${m.youTeach.skillDisplayName} for ${m.theyTeach.skillDisplayName}.`,
+        message: `Hi @${m.partnerUsername}, let's swap ${m.youTeach.skillDisplayName} for ${m.theyTeach.skillDisplayName}.`,
       });
-      setMsg(`Swap request sent to @${m.partnerUsername}!`);
+      toast.success(`Swap request sent to @${m.partnerUsername}.`);
     } catch (e) {
-      setErr(e.message);
+      toast.error(e.message);
+    } finally {
+      setBusy('');
     }
   };
 
-  const proposeCircle = async (c) => {
-    setErr('');
-    setMsg('');
+  const proposeCircle = async (c, idx) => {
+    setBusy(`c-${idx}`);
     try {
       await api.post('/circles', {
         legs: c.legs.map((l) => ({
@@ -52,100 +59,131 @@ export default function MatchesPage() {
           teachSkillId: l.skillId,
         })),
       });
-      setMsg('3-person circle proposed! It activates once all three accept.');
+      toast.success('Circle proposed. It activates once all three accept.');
       await load();
     } catch (e) {
-      setErr(e.message);
+      toast.error(e.message);
+    } finally {
+      setBusy('');
     }
   };
 
   const respondCircle = async (id, action) => {
-    setErr('');
-    setMsg('');
+    setBusy(`r-${id}`);
     try {
       await api.put(`/circles/${id}/${action}`);
-      setMsg(action === 'accept' ? 'Accepted!' : 'Circle declined.');
+      toast.success(action === 'accept' ? 'Accepted circle.' : 'Circle declined.');
       await load();
     } catch (e) {
-      setErr(e.message);
+      toast.error(e.message);
+    } finally {
+      setBusy('');
     }
   };
 
   return (
     <div className="space-y-8">
       <div>
-        <h1 className="text-2xl font-extrabold text-stone-900 dark:text-white">Matches &amp; Circles</h1>
-        <p className="text-sm text-stone-500 dark:text-stone-400">
-          Direct 1-on-1 swaps appear first, followed by 3-person learning circles (A → B → C → A).
+        <h1 className="font-display text-3xl font-bold text-[var(--ink-primary)]">Matches &amp; circles</h1>
+        <p className="mt-1 text-sm text-[var(--ink-muted)]">
+          Direct 1-on-1 swaps appear first, followed by 3-person circles. Both have zero fee.
         </p>
       </div>
 
-      {msg && <Alert type="success">{msg}</Alert>}
       {err && <Alert type="error">{err}</Alert>}
 
-      {/* 1. Direct Swaps */}
+      {/* Direct Swaps */}
       <section className="space-y-3">
-        <h2 className="flex items-center gap-2 font-bold text-stone-900 dark:text-white">
-          <RefreshCw className="h-4 w-4 text-emerald-500" />
-          Direct Swaps ({matches.directMatches.length})
+        <h2 className="flex items-center gap-2 font-display text-xl font-bold text-[var(--ink-primary)]">
+          <RefreshCw className="h-4 w-4" style={{ color: 'var(--sage)' }} />
+          Direct swaps ({matches.directMatches.length})
         </h2>
-        {matches.directMatches.length === 0 ? (
-          <Card className="p-6 text-sm text-stone-500">
-            No direct 1-on-1 swaps yet — check 3-person circles below or add more skills!
-          </Card>
+
+        {loading ? (
+          <div className="grid gap-4 md:grid-cols-2">
+            <Skeleton className="h-36 w-full" />
+            <Skeleton className="h-36 w-full" />
+          </div>
+        ) : matches.directMatches.length === 0 ? (
+          <EmptyState
+            icon={RefreshCw}
+            title="No direct swaps right now"
+            description="Check the 3-person circles below or add more skills you want to learn."
+          />
         ) : (
           <div className="grid gap-4 md:grid-cols-2">
             {matches.directMatches.map((m, idx) => (
-              <Card key={idx} className="p-5 space-y-4">
-                <div className="flex items-center justify-between">
+              <Card key={idx} className="p-5 space-y-4" accent="var(--sage)">
+                <div className="flex items-center justify-between gap-2">
                   <div>
-                    <h3 className="font-bold text-stone-900 dark:text-white">{m.partnerDisplayName}</h3>
-                    <p className="text-xs text-stone-500">@{m.partnerUsername}</p>
+                    <Link
+                      to={`/passport/${m.partnerUsername}`}
+                      className="font-display text-lg font-bold text-[var(--ink-primary)] hover:underline"
+                    >
+                      {m.partnerDisplayName}
+                    </Link>
+                    <p className="text-xs text-[var(--ink-muted)]">@{m.partnerUsername}</p>
                   </div>
-                  <Badge color="emerald">0 fee</Badge>
+                  <Badge color="sage">0 fee</Badge>
                 </div>
-                <div className="rounded-xl bg-stone-50 dark:bg-white/5 p-3 text-sm space-y-1.5">
-                  <p>You teach <strong>{m.youTeach.skillDisplayName}</strong> → @{m.partnerUsername}</p>
-                  <p>@{m.partnerUsername} teaches <strong>{m.theyTeach.skillDisplayName}</strong> → You</p>
+                <div
+                  className="rounded-xl p-3.5 text-sm space-y-1.5"
+                  style={{ backgroundColor: 'var(--surface-canvas)', border: '1px solid var(--line)' }}
+                >
+                  <p>You teach <strong>{m.youTeach.skillDisplayName}</strong></p>
+                  <p>You learn <strong>{m.theyTeach.skillDisplayName}</strong></p>
                 </div>
-                <Button size="sm" onClick={() => sendDirectSwap(m)}>Send swap request</Button>
+                <Button size="sm" disabled={busy === `d-${idx}`} onClick={() => sendDirectSwap(m, idx)}>
+                  {busy === `d-${idx}` ? 'Sending...' : 'Send swap request'}
+                </Button>
               </Card>
             ))}
           </div>
         )}
       </section>
 
-      {/* 2. 3-Person Circles */}
+      {/* 3-Person Circles */}
       <section className="space-y-3">
-        <h2 className="flex items-center gap-2 font-bold text-stone-900 dark:text-white">
-          <Users className="h-4 w-4 text-sky-500" />
-          3-Person Circle Matches ({matches.circleMatches.length})
+        <h2 className="flex items-center gap-2 font-display text-xl font-bold text-[var(--ink-primary)]">
+          <Users className="h-4 w-4" style={{ color: 'var(--plum)' }} />
+          3-person circle matches ({matches.circleMatches.length})
         </h2>
-        {matches.circleMatches.length === 0 ? (
-          <Card className="p-6 text-sm text-stone-500">
-            No 3-person circles found yet. (Try logging in as <strong>alice</strong>, <strong>bob</strong>, or <strong>charlie</strong> to see one live!)
-          </Card>
+
+        {loading ? (
+          <Skeleton className="h-44 w-full" />
+        ) : matches.circleMatches.length === 0 ? (
+          <EmptyState
+            icon={Users}
+            title="No 3-person circles yet"
+            description="As more peers add overlapping teach and learn skills, closed learning loops appear automatically here."
+          />
         ) : (
           <div className="grid gap-4">
             {matches.circleMatches.map((c, idx) => (
-              <Card key={idx} className="p-5 space-y-4">
-                <div className="flex flex-wrap items-center gap-2 text-sm">
+              <Card key={idx} className="p-5 space-y-4" accent="var(--plum)">
+                <div className="grid gap-2 md:grid-cols-3">
                   {c.legs.map((leg, i) => (
-                    <div key={i} className="flex items-center gap-2">
-                      <div className="rounded-xl border border-stone-200 bg-stone-50 px-3 py-2 dark:border-white/10 dark:bg-white/5">
-                        <span className="font-bold text-stone-900 dark:text-white">@{leg.fromUsername}</span>
-                        <span className="mx-1.5 text-stone-400">teaches</span>
-                        <span className="font-semibold text-emerald-600 dark:text-emerald-400">{leg.skillDisplayName}</span>
-                        <span className="mx-1.5 text-stone-400">→</span>
-                        <span className="font-bold text-stone-900 dark:text-white">@{leg.toUsername}</span>
-                      </div>
-                      {i < 2 && <ArrowRight className="h-4 w-4 text-stone-400 hidden sm:block" />}
+                    <div
+                      key={i}
+                      className="rounded-xl p-3.5 text-sm space-y-1"
+                      style={{ backgroundColor: 'var(--surface-canvas)', border: '1px solid var(--line)' }}
+                    >
+                      <span className="text-xs font-semibold" style={{ color: 'var(--plum)' }}>
+                        Leg {i + 1}
+                      </span>
+                      <p className="font-semibold text-[var(--ink-primary)]">
+                        <Link to={`/passport/${leg.fromUsername}`} className="hover:underline">@{leg.fromUsername}</Link>
+                        {' '}teaches {leg.skillDisplayName}
+                      </p>
+                      <p className="text-xs text-[var(--ink-muted)]">to @{leg.toUsername}</p>
                     </div>
                   ))}
                 </div>
-                <div className="flex items-center justify-between">
-                  <Badge color="sky">0 fee · Activates when all 3 accept</Badge>
-                  <Button size="sm" onClick={() => proposeCircle(c)}>Propose this circle</Button>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <Badge color="sage">0 fee. Activates when all 3 accept.</Badge>
+                  <Button size="sm" disabled={busy === `c-${idx}`} onClick={() => proposeCircle(c, idx)}>
+                    {busy === `c-${idx}` ? 'Proposing...' : 'Propose circle'}
+                  </Button>
                 </div>
               </Card>
             ))}
@@ -155,9 +193,14 @@ export default function MatchesPage() {
 
       {/* My Circles */}
       <section className="space-y-3">
-        <h2 className="font-bold text-stone-900 dark:text-white">My Circles ({circles.length})</h2>
-        {circles.length === 0 ? (
-          <Card className="p-6 text-sm text-stone-500">You haven’t joined or proposed any circles yet.</Card>
+        <h2 className="font-display text-xl font-bold text-[var(--ink-primary)]">
+          My circles ({circles.length})
+        </h2>
+
+        {loading ? (
+          <Skeleton className="h-32 w-full" />
+        ) : circles.length === 0 ? (
+          <p className="text-sm text-[var(--ink-muted)]">You have not proposed or joined a circle yet.</p>
         ) : (
           <div className="grid gap-4">
             {circles.map((circle) => {
@@ -165,28 +208,38 @@ export default function MatchesPage() {
               const canRespond = circle.status === 'PROPOSED' && myMember?.status === 'PENDING';
               return (
                 <Card key={circle.id} className="p-5 space-y-4">
-                  <div className="flex items-center justify-between">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
                     <div>
-                      <h3 className="font-bold text-stone-900 dark:text-white">Circle #{circle.id}</h3>
-                      <p className="text-xs text-stone-500">
+                      <h3 className="font-display text-lg font-bold text-[var(--ink-primary)]">
+                        Circle #{circle.id}
+                      </h3>
+                      <p className="text-xs text-[var(--ink-muted)]">
                         Proposed by @{circle.createdByUsername}
+                        {circle.status === 'PROPOSED' && circle.expiresAt && (
+                          <span className="ml-2 inline-flex items-center gap-1">
+                            <Clock className="h-3 w-3" /> Expires {new Date(circle.expiresAt).toLocaleString()}
+                          </span>
+                        )}
                       </p>
                     </div>
                     <Badge color={statusColor(circle.status)}>{circle.status}</Badge>
                   </div>
 
-                  <div className="grid gap-2 md:grid-cols-3">
+                  <div className="grid gap-2.5 md:grid-cols-3">
                     {circle.members.map((m) => (
                       <div
                         key={m.userId}
-                        className="rounded-xl border border-stone-200 p-3 dark:border-white/10 text-xs space-y-1"
+                        className="rounded-xl p-3 text-xs space-y-1"
+                        style={{ backgroundColor: 'var(--surface-canvas)', border: '1px solid var(--line)' }}
                       >
-                        <div className="flex items-center justify-between">
-                          <span className="font-bold text-stone-900 dark:text-white">@{m.username}</span>
+                        <div className="flex items-center justify-between gap-2">
+                          <Link to={`/passport/${m.username}`} className="font-bold text-[var(--ink-primary)] hover:underline">
+                            @{m.username}
+                          </Link>
                           <Badge color={statusColor(m.status)}>{m.status}</Badge>
                         </div>
-                        <p className="text-stone-500">
-                          Teaches <strong>{m.teachSkillName}</strong> → @{m.teachesUsername}
+                        <p className="text-[var(--ink-muted)]">
+                          Teaches <strong>{m.teachSkillName}</strong> to @{m.teachesUsername}
                         </p>
                       </div>
                     ))}
@@ -194,10 +247,10 @@ export default function MatchesPage() {
 
                   {canRespond && (
                     <div className="flex gap-2">
-                      <Button size="sm" onClick={() => respondCircle(circle.id, 'accept')}>
+                      <Button size="sm" disabled={busy === `r-${circle.id}`} onClick={() => respondCircle(circle.id, 'accept')}>
                         <Check className="h-3.5 w-3.5" /> Accept circle
                       </Button>
-                      <Button size="sm" variant="secondary" onClick={() => respondCircle(circle.id, 'decline')}>
+                      <Button size="sm" variant="secondary" disabled={busy === `r-${circle.id}`} onClick={() => respondCircle(circle.id, 'decline')}>
                         <X className="h-3.5 w-3.5" /> Decline
                       </Button>
                     </div>

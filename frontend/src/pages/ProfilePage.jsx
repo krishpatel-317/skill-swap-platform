@@ -1,12 +1,14 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ExternalLink, Copy, Check } from 'lucide-react';
+import { ExternalLink, Copy, Check, BadgeCheck, Sparkles } from 'lucide-react';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
-import { Alert, Button, Card, Input, Textarea } from '../components/Ui';
+import { useToast } from '../context/ToastContext';
+import { Badge, Button, Card, Input, Textarea } from '../components/Ui';
 
 export default function ProfilePage() {
   const { user, refreshUser } = useAuth();
+  const toast = useToast();
   const [form, setForm] = useState({
     username: user?.username || '',
     email: user?.email || '',
@@ -16,46 +18,64 @@ export default function ProfilePage() {
     timezone: user?.timezone || '',
     languages: user?.languages || '',
     passportPublic: user?.passportPublic ?? true,
+    password: '',
   });
-  const [msg, setMsg] = useState('');
-  const [err, setErr] = useState('');
+  const [saving, setSaving] = useState(false);
   const [copied, setCopied] = useState(false);
 
   const passportUrl = `${window.location.origin}/passport/${user?.username}`;
+  const boostActive = user?.boostUntil && new Date(user.boostUntil) > new Date();
 
   const save = async (e) => {
     e.preventDefault();
-    setErr('');
-    setMsg('');
+    if (form.password && form.password.length < 6) {
+      toast.error('New password must be at least 6 characters.');
+      return;
+    }
+    setSaving(true);
     try {
-      await api.put(`/users/${user.id}`, form);
+      const payload = { ...form };
+      if (!payload.password) delete payload.password;
+      await api.put(`/users/${user.id}`, payload);
+      setForm((f) => ({ ...f, password: '' }));
       await refreshUser();
-      setMsg('Profile saved! (If you changed your email, a new verification link was logged.)');
+      toast.success('Profile saved.');
     } catch (e) {
-      setErr(e.message);
+      toast.error(e.message);
+    } finally {
+      setSaving(false);
     }
   };
 
   const copyLink = async () => {
     await navigator.clipboard.writeText(passportUrl);
     setCopied(true);
+    toast.success('Passport link copied.');
     setTimeout(() => setCopied(false), 1800);
   };
 
   return (
     <div className="max-w-2xl space-y-6">
       <div>
-        <h1 className="text-2xl font-extrabold text-stone-900 dark:text-white">Profile &amp; Passport</h1>
-        <p className="text-sm text-stone-500 dark:text-stone-400">
-          Update your public peer profile and control whether your Skills Passport is public.
+        <h1 className="font-display text-3xl font-bold text-[var(--ink-primary)]">Profile &amp; passport</h1>
+        <p className="mt-1 text-sm text-[var(--ink-muted)]">
+          Manage your public profile details, password, and Skills Passport privacy.
         </p>
       </div>
 
       {/* Shareable passport card */}
-      <Card className="p-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0">
-          <p className="text-xs font-semibold text-stone-500 uppercase">Your public Skills Passport</p>
-          <p className="truncate font-mono text-sm text-emerald-600 dark:text-emerald-400 mt-0.5">
+      <Card className="p-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between passport-stamp">
+        <div className="min-w-0 space-y-1">
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="text-xs font-semibold text-[var(--ink-muted)]">Public passport link</span>
+            {user?.emailVerified && (
+              <Badge color="sage"><BadgeCheck className="h-3 w-3" /> Verified</Badge>
+            )}
+            {boostActive && (
+              <Badge color="ochre"><Sparkles className="h-3 w-3" /> Boosted</Badge>
+            )}
+          </div>
+          <p className="truncate font-mono text-xs" style={{ color: 'var(--cobalt)' }}>
             {passportUrl}
           </p>
         </div>
@@ -65,17 +85,39 @@ export default function ProfilePage() {
             {copied ? 'Copied' : 'Copy'}
           </Button>
           <Link to={`/passport/${user?.username}`}>
-            <Button size="sm">
-              View <ExternalLink className="h-3.5 w-3.5" />
-            </Button>
+            <Button size="sm">View <ExternalLink className="h-3.5 w-3.5" /></Button>
           </Link>
         </div>
       </Card>
 
       <Card className="p-6">
         <form onSubmit={save} className="space-y-4">
-          {msg && <Alert type="success">{msg}</Alert>}
-          {err && <Alert type="error">{err}</Alert>}
+          <div className="flex items-center gap-4 pb-4" style={{ borderBottom: '1px solid var(--line)' }}>
+            {form.avatarUrl ? (
+              <img
+                src={form.avatarUrl}
+                alt="Avatar preview"
+                className="h-14 w-14 rounded-2xl object-cover"
+                style={{ border: '1px solid var(--line)' }}
+              />
+            ) : (
+              <div
+                className="flex h-14 w-14 items-center justify-center rounded-2xl font-display text-2xl font-bold"
+                style={{ backgroundColor: 'var(--cobalt-soft)', color: 'var(--cobalt)' }}
+              >
+                {(form.displayName || form.username || 'U').charAt(0).toUpperCase()}
+              </div>
+            )}
+            <div className="flex-1">
+              <Input
+                label="Avatar image URL (optional)"
+                type="url"
+                placeholder="https://..."
+                value={form.avatarUrl}
+                onChange={(e) => setForm({ ...form, avatarUrl: e.target.value })}
+              />
+            </div>
+          </div>
 
           <div className="grid gap-4 sm:grid-cols-2">
             <Input
@@ -92,11 +134,12 @@ export default function ProfilePage() {
           </div>
 
           <Input
-            label="Email (private — never shown on Passport)"
+            label="Email (private, never shown on Passport)"
             type="email"
             required
             value={form.email}
             onChange={(e) => setForm({ ...form, email: e.target.value })}
+            hint="Changing your email resets verification until you click the new link."
           />
 
           <Textarea
@@ -109,42 +152,49 @@ export default function ProfilePage() {
           <div className="grid gap-4 sm:grid-cols-2">
             <Input
               label="Timezone"
-              placeholder="e.g. Asia/Kolkata"
+              placeholder="Asia/Kolkata"
               value={form.timezone}
               onChange={(e) => setForm({ ...form, timezone: e.target.value })}
             />
             <Input
               label="Languages"
-              placeholder="e.g. English, Hindi"
+              placeholder="English, Hindi"
               value={form.languages}
               onChange={(e) => setForm({ ...form, languages: e.target.value })}
             />
           </div>
 
           <Input
-            label="Avatar URL (optional)"
-            type="url"
-            placeholder="https://..."
-            value={form.avatarUrl}
-            onChange={(e) => setForm({ ...form, avatarUrl: e.target.value })}
+            label="New password (leave blank to keep current)"
+            type="password"
+            minLength={6}
+            autoComplete="new-password"
+            value={form.password}
+            onChange={(e) => setForm({ ...form, password: e.target.value })}
+            placeholder="Optional — at least 6 characters"
           />
 
-          <label className="flex items-center gap-3 rounded-xl border border-stone-200 p-3.5 cursor-pointer dark:border-white/10">
+          <label
+            className="flex items-start gap-3 rounded-xl p-3.5 cursor-pointer"
+            style={{ backgroundColor: 'var(--surface-canvas)', border: '1px solid var(--line)' }}
+          >
             <input
               type="checkbox"
               checked={form.passportPublic}
               onChange={(e) => setForm({ ...form, passportPublic: e.target.checked })}
-              className="h-4 w-4 accent-emerald-600"
+              className="mt-1 h-4 w-4 accent-[#7C2D36]"
             />
             <div>
-              <p className="text-sm font-semibold text-stone-900 dark:text-white">Public Skills Passport</p>
-              <p className="text-xs text-stone-500">
+              <p className="text-sm font-semibold text-[var(--ink-primary)]">Public Skills Passport</p>
+              <p className="text-xs text-[var(--ink-muted)]">
                 Allow anyone with your link to view your skills, proof links, and peer ratings.
               </p>
             </div>
           </label>
 
-          <Button type="submit" size="lg">Save profile</Button>
+          <Button type="submit" disabled={saving} size="lg">
+            {saving ? 'Saving...' : 'Save changes'}
+          </Button>
         </form>
       </Card>
     </div>

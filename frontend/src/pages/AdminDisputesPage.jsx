@@ -1,20 +1,46 @@
 import { useEffect, useState } from 'react';
 import { ShieldAlert } from 'lucide-react';
 import { api } from '../api/client';
-import { Alert, Badge, Button, Card, Select, Textarea, statusColor } from '../components/Ui';
+import { useToast } from '../context/ToastContext';
+import {
+  Alert,
+  Badge,
+  Button,
+  Card,
+  ConfirmDialog,
+  EmptyState,
+  Select,
+  Skeleton,
+  Textarea,
+  statusColor,
+} from '../components/Ui';
+
+const RESOLUTION_LABELS = {
+  COMPLETE_NORMAL: 'Complete session normally (refund deposits, pay fee to teacher)',
+  REFUND_ALL: 'Refund all credits to both participants',
+  PENALIZE_TEACHER: 'Teacher no-show (teacher deposit goes to learner, fee refunded)',
+  PENALIZE_LEARNER: 'Learner no-show (learner deposit goes to teacher, fee refunded)',
+};
 
 export default function AdminDisputesPage() {
+  const toast = useToast();
+  const [loading, setLoading] = useState(true);
   const [status, setStatus] = useState('OPEN');
   const [disputes, setDisputes] = useState([]);
   const [notes, setNotes] = useState({});
-  const [msg, setMsg] = useState('');
   const [err, setErr] = useState('');
+  const [pendingAction, setPendingAction] = useState(null);
+  const [resolving, setResolving] = useState(false);
 
   const load = async (s = status) => {
+    setErr('');
+    setLoading(true);
     try {
       setDisputes(await api.get(`/admin/disputes?status=${s}`));
     } catch (e) {
       setErr(e.message);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -22,18 +48,21 @@ export default function AdminDisputesPage() {
     load(status);
   }, [status]);
 
-  const resolve = async (id, resolution) => {
-    setErr('');
-    setMsg('');
+  const confirmResolve = async () => {
+    if (!pendingAction) return;
+    setResolving(true);
     try {
-      await api.post(`/admin/disputes/${id}/resolve`, {
-        resolution,
-        adminNotes: notes[id] || '',
+      await api.post(`/admin/disputes/${pendingAction.id}/resolve`, {
+        resolution: pendingAction.resolution,
+        adminNotes: notes[pendingAction.id] || '',
       });
-      setMsg(`Dispute #${id} resolved as ${resolution}.`);
+      toast.success(`Dispute #${pendingAction.id} resolved as ${pendingAction.resolution}.`);
+      setPendingAction(null);
       await load(status);
     } catch (e) {
-      setErr(e.message);
+      toast.error(e.message);
+    } finally {
+      setResolving(false);
     }
   };
 
@@ -41,12 +70,12 @@ export default function AdminDisputesPage() {
     <div className="space-y-6">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="flex items-center gap-2 text-2xl font-extrabold text-stone-900 dark:text-white">
-            <ShieldAlert className="h-6 w-6 text-rose-500" />
-            Admin Disputes
+          <h1 className="flex items-center gap-2 font-display text-3xl font-bold text-[var(--ink-primary)]">
+            <ShieldAlert className="h-6 w-6" style={{ color: 'var(--brick)' }} />
+            Admin dispute moderation
           </h1>
-          <p className="text-sm text-stone-500">
-            Credits stay locked until you choose a fair resolution below.
+          <p className="mt-1 text-sm text-[var(--ink-muted)]">
+            Escrowed credits stay frozen until you select a final payout decision.
           </p>
         </div>
         <Select value={status} onChange={(e) => setStatus(e.target.value)}>
@@ -55,34 +84,39 @@ export default function AdminDisputesPage() {
         </Select>
       </div>
 
-      {msg && <Alert type="success">{msg}</Alert>}
       {err && <Alert type="error">{err}</Alert>}
 
-      {disputes.length === 0 ? (
-        <Card className="p-8 text-center text-sm text-stone-500">
-          No {status.toLowerCase()} disputes right now.
-        </Card>
+      {loading ? (
+        <Skeleton className="h-44 w-full" />
+      ) : disputes.length === 0 ? (
+        <EmptyState
+          icon={ShieldAlert}
+          title={`No ${status.toLowerCase()} disputes`}
+          description="When a participant reports a no-show or session issue, it appears here for review."
+        />
       ) : (
         <div className="space-y-4">
           {disputes.map((d) => (
-            <Card key={d.id} className="p-5 space-y-4">
-              <div className="flex items-start justify-between">
+            <Card key={d.id} className="p-5 space-y-4" accent={d.status === 'OPEN' ? 'var(--brick)' : 'var(--sage)'}>
+              <div className="flex flex-wrap items-start justify-between gap-2">
                 <div>
-                  <h3 className="font-bold text-stone-900 dark:text-white">
-                    Dispute #{d.id} · Session #{d.sessionId} ({d.skillName})
+                  <h3 className="font-display text-lg font-bold text-[var(--ink-primary)]">
+                    Dispute #{d.id} on session #{d.sessionId} ({d.skillName})
                   </h3>
-                  <p className="text-xs text-stone-500">
-                    Teacher: <strong>@{d.teacherUsername}</strong> · Learner:{' '}
-                    <strong>@{d.learnerUsername}</strong> · Raised by @{d.raisedByUsername}
+                  <p className="text-xs text-[var(--ink-muted)] mt-0.5">
+                    Teacher @{d.teacherUsername}, learner @{d.learnerUsername}, raised by @{d.raisedByUsername}
                   </p>
-                  <p className="text-xs text-stone-500 mt-0.5">
-                    Fee: {d.feeAmount} · Deposit: {d.depositPerUser} each
+                  <p className="text-xs tabular-nums text-[var(--ink-muted)] mt-0.5">
+                    Fee: {d.feeAmount} credit(s), deposit: {d.depositPerUser} each, opened {new Date(d.createdAt).toLocaleString()}
                   </p>
                 </div>
                 <Badge color={statusColor(d.status)}>{d.status}</Badge>
               </div>
 
-              <div className="rounded-xl bg-rose-500/10 border border-rose-500/20 p-3 text-sm text-rose-700 dark:text-rose-200">
+              <div
+                className="rounded-xl p-3.5 text-sm"
+                style={{ backgroundColor: 'var(--brick-soft)', borderLeft: '3px solid var(--brick)' }}
+              >
                 {d.reason}
               </div>
 
@@ -90,27 +124,28 @@ export default function AdminDisputesPage() {
                 <div className="space-y-3">
                   <Textarea
                     rows={2}
-                    placeholder="Admin notes (optional)..."
+                    label="Admin notes (optional)"
+                    placeholder="Document why you chose this resolution"
                     value={notes[d.id] || ''}
                     onChange={(e) => setNotes({ ...notes, [d.id]: e.target.value })}
                   />
                   <div className="flex flex-wrap gap-2">
-                    <Button size="sm" onClick={() => resolve(d.id, 'COMPLETE_NORMAL')}>
+                    <Button size="sm" onClick={() => setPendingAction({ id: d.id, resolution: 'COMPLETE_NORMAL' })}>
                       Complete normally
                     </Button>
-                    <Button size="sm" variant="secondary" onClick={() => resolve(d.id, 'REFUND_ALL')}>
+                    <Button size="sm" variant="secondary" onClick={() => setPendingAction({ id: d.id, resolution: 'REFUND_ALL' })}>
                       Refund both
                     </Button>
-                    <Button size="sm" variant="danger" onClick={() => resolve(d.id, 'PENALIZE_TEACHER')}>
+                    <Button size="sm" variant="danger" onClick={() => setPendingAction({ id: d.id, resolution: 'PENALIZE_TEACHER' })}>
                       Teacher no-show
                     </Button>
-                    <Button size="sm" variant="danger" onClick={() => resolve(d.id, 'PENALIZE_LEARNER')}>
+                    <Button size="sm" variant="danger" onClick={() => setPendingAction({ id: d.id, resolution: 'PENALIZE_LEARNER' })}>
                       Learner no-show
                     </Button>
                   </div>
                 </div>
               ) : (
-                <p className="text-xs text-stone-500">
+                <p className="text-xs text-[var(--ink-muted)]">
                   Resolved as <strong>{d.resolution}</strong> by @{d.adminUsername}
                   {d.adminNotes ? ` — "${d.adminNotes}"` : ''}
                 </p>
@@ -119,6 +154,17 @@ export default function AdminDisputesPage() {
           ))}
         </div>
       )}
+
+      <ConfirmDialog
+        open={Boolean(pendingAction)}
+        title={`Resolve dispute #${pendingAction?.id || ''}?`}
+        description={pendingAction ? `${RESOLUTION_LABELS[pendingAction.resolution]}. This credit payout cannot be undone.` : ''}
+        confirmLabel="Confirm resolution"
+        danger={pendingAction?.resolution?.startsWith('PENALIZE')}
+        loading={resolving}
+        onConfirm={confirmResolve}
+        onClose={() => setPendingAction(null)}
+      />
     </div>
   );
 }
