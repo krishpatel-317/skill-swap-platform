@@ -1,0 +1,31 @@
+# IDE / Editor
+.idea/
+*.iws
+*.iml
+*.ipr
+.vscode/
+.eclipse/
+.settings/
+.project
+.classpath
+
+# Secrets & local environment files (NEVER commit real secrets)
+.env
+.env.*
+!.env.example
+
+# Backend (Maven / Java)
+backend/target/
+target/
+*.log
+
+# Frontend (Node / Vite)
+frontend/node_modules/
+frontend/dist/
+node_modules/
+dist/
+*.local
+
+# OS files
+.DS_Store
+Thumbs.db
