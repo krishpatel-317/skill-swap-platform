@@ -21,7 +21,7 @@ import { Badge, Button, Card, Skeleton } from '../components/Ui';
 
 export default function PassportPage() {
   const { username } = useParams();
-  usePageTitle(`@${username} passport`);
+  usePageTitle(`@${username}`);
   const { dark, toggleTheme } = useTheme();
   const toast = useToast();
   const [loading, setLoading] = useState(true);
@@ -42,7 +42,7 @@ export default function PassportPage() {
   const copyUrl = async () => {
     await navigator.clipboard.writeText(window.location.href);
     setCopied(true);
-    toast.success('Passport link copied.');
+    toast.success('Profile link copied.');
     setTimeout(() => setCopied(false), 1800);
   };
 
@@ -57,7 +57,7 @@ export default function PassportPage() {
             >
               <ArrowLeftRight className="h-4 w-4" />
             </span>
-            SkillSwap Passport
+            SkillSwap
           </Link>
           <div className="flex items-center gap-2">
             <button
@@ -90,7 +90,7 @@ export default function PassportPage() {
         {!loading && error && (
           <Card className="p-10 text-center space-y-3">
             <Lock className="h-10 w-10 mx-auto text-[var(--ink-muted)]" />
-            <h1 className="font-display text-2xl font-bold">Passport unavailable</h1>
+            <h1 className="font-display text-2xl font-bold">Profile unavailable</h1>
             <p className="text-sm text-[var(--ink-muted)]">{error}</p>
           </Card>
         )}

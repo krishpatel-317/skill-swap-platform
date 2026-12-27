@@ -1,6 +1,18 @@
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080';
 const TOKEN_KEY = 'skillswap_jwt';
 
+let warmUpSent = false;
+
+/**
+ * Fires a lightweight health check once per browser tab so a sleeping
+ * backend server starts waking up while the user reads the page or types.
+ */
+export function warmUpServer() {
+  if (warmUpSent) return;
+  warmUpSent = true;
+  fetch(`${API_BASE}/health`, { method: 'GET', cache: 'no-store' }).catch(() => {});
+}
+
 export function getToken() {
   return localStorage.getItem(TOKEN_KEY);
 }

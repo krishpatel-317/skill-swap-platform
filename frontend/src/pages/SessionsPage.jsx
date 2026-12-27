@@ -171,7 +171,7 @@ export default function SessionsPage() {
       });
       setReviewSession(null);
       setReviewForm({ rating: 5, comment: '' });
-      toast.success('Review posted to their Skills Passport.');
+      toast.success('Review posted.');
     } catch (e) {
       toast.error(e.message);
     }
@@ -434,7 +434,7 @@ export default function SessionsPage() {
             label="Comment"
             value={reviewForm.comment}
             onChange={(e) => setReviewForm({ ...reviewForm, comment: e.target.value })}
-            placeholder="Write honest feedback for their Skills Passport"
+            placeholder="Write a short, honest review of the session"
           />
           <Button type="submit" className="w-full">Post review</Button>
         </form>

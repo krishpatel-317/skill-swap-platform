@@ -1,10 +1,11 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeftRight, Eye, EyeOff, ShieldCheck, Sun, Moon } from 'lucide-react';
+import { ArrowLeftRight, Eye, EyeOff, Sun, Moon } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../context/ThemeContext';
 import { useToast } from '../context/ToastContext';
 import { usePageTitle } from '../hooks/usePageTitle';
+import { warmUpServer } from '../api/client';
 import { Alert, Button, Input } from '../components/Ui';
 
 export default function AuthPage() {
@@ -28,6 +29,11 @@ export default function AuthPage() {
   });
   const [error, setError] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [takingLong, setTakingLong] = useState(false);
+
+  useEffect(() => {
+    warmUpServer();
+  }, []);
 
   const returnTo = location.state?.from?.pathname || '/dashboard';
 
@@ -43,6 +49,8 @@ export default function AuthPage() {
       return;
     }
     setSubmitting(true);
+    setTakingLong(false);
+    const slowTimer = setTimeout(() => setTakingLong(true), 2500);
     try {
       if (mode === 'login') {
         await login(form.username.trim(), form.password);
@@ -61,13 +69,15 @@ export default function AuthPage() {
     } catch (err) {
       setError(err.message);
     } finally {
+      clearTimeout(slowTimer);
       setSubmitting(false);
+      setTakingLong(false);
     }
   };
 
   return (
     <div className="min-h-screen grid lg:grid-cols-12" style={{ backgroundColor: 'var(--surface-canvas)' }}>
-      {/* Editorial left panel (desktop) */}
+      {/* Left info panel (desktop) */}
       <aside
         className="hidden lg:flex lg:col-span-5 flex-col justify-between p-10"
         style={{ backgroundColor: 'var(--surface-subtle)', borderRight: '1px solid var(--line)' }}
@@ -82,22 +92,18 @@ export default function AuthPage() {
           <span className="font-display text-lg font-extrabold text-[var(--ink-primary)]">SkillSwap</span>
         </Link>
 
-        <div className="space-y-5 max-w-sm">
+        <div className="space-y-4 max-w-sm">
           <h1 className="font-display text-3xl font-extrabold leading-tight text-[var(--ink-primary)]">
-            Your skills are worth more when shared.
+            Teach what you know. Learn something new.
           </h1>
           <p className="text-sm leading-relaxed text-[var(--ink-muted)]">
-            Exchange knowledge directly or through 3-person circles. Verified emails receive 3 welcome
-            credits, and every session keeps deposits protected until completion.
+            List your skills, match 1-on-1 or in a 3-person circle, and book sessions with clear goals.
+            Verify your email to start with 3 credits.
           </p>
-          <div className="flex items-center gap-2 text-xs font-medium" style={{ color: 'var(--sage)' }}>
-            <ShieldCheck className="h-4 w-4 shrink-0" />
-            <span>Protected accounts, participant-only sessions, and full credit history.</span>
-          </div>
         </div>
 
         <p className="text-xs text-[var(--ink-muted)]">
-          Public Skills Passports never display your email or credit balance.
+          Your email and credit balance are never shown to other users.
         </p>
       </aside>
 
@@ -130,8 +136,8 @@ export default function AuthPage() {
               </h2>
               <p className="mt-1 text-sm text-[var(--ink-muted)]">
                 {mode === 'login'
-                  ? 'Pick up where you left off.'
-                  : 'Get 3 welcome credits after verifying your email.'}
+                  ? 'Enter your username and password.'
+                  : 'Verify your email after signing up to get 3 credits.'}
               </p>
             </div>
 
@@ -242,6 +248,11 @@ export default function AuthPage() {
               <Button type="submit" disabled={submitting} size="lg" className="w-full">
                 {submitting ? 'Please wait...' : mode === 'login' ? 'Sign in' : 'Create account'}
               </Button>
+              {takingLong && (
+                <p className="text-center text-xs text-[var(--ink-muted)]">
+                  Waking up the server — the first request after idle can take up to 45 seconds.
+                </p>
+              )}
             </form>
           </div>
 

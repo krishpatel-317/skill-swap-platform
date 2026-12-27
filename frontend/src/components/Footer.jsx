@@ -23,7 +23,7 @@ export default function Footer() {
           <Link to="/terms" className="hover:text-[var(--ink-primary)] transition">Terms</Link>
           <Link to="/contact" className="hover:text-[var(--ink-primary)] transition">Contact</Link>
         </nav>
-        <p>© {year} SkillSwap. Peer-to-peer learning.</p>
+        <p>© {year} SkillSwap</p>
       </div>
     </footer>
   );

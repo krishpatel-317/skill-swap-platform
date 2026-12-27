@@ -91,26 +91,25 @@ public class HttpEmailService implements EmailService {
                 escapeJson(html)
         ).trim();
 
-        try {
-            HttpRequest request = HttpRequest.newBuilder()
-                    .uri(URI.create(apiUrl))
-                    .timeout(Duration.ofSeconds(15))
-                    .header("Authorization", "Bearer " + apiKey)
-                    .header("Content-Type", "application/json")
-                    .POST(HttpRequest.BodyPublishers.ofString(jsonBody))
-                    .build();
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(apiUrl))
+                .timeout(Duration.ofSeconds(15))
+                .header("Authorization", "Bearer " + apiKey)
+                .header("Content-Type", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(jsonBody))
+                .build();
 
-            HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
-            if (response.statusCode() < 200 || response.statusCode() >= 300) {
-                log.error("Resend email delivery failed ({}): {}", response.statusCode(), response.body());
-                throw new IllegalStateException("Failed to send email");
-            }
-        } catch (IllegalStateException e) {
-            throw e;
-        } catch (Exception e) {
-            log.error("Error calling email provider HTTP API", e);
-            throw new IllegalStateException("Email service is temporarily unavailable");
-        }
+        // Send asynchronously so signup / reset endpoints never block on email provider latency
+        httpClient.sendAsync(request, HttpResponse.BodyHandlers.ofString())
+                .thenAccept(response -> {
+                    if (response.statusCode() < 200 || response.statusCode() >= 300) {
+                        log.error("Resend email delivery failed ({}): {}", response.statusCode(), response.body());
+                    }
+                })
+                .exceptionally(ex -> {
+                    log.error("Error calling email provider HTTP API", ex);
+                    return null;
+                });
     }
 
     private String escapeJson(String s) {

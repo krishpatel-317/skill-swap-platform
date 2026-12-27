@@ -102,7 +102,7 @@ export default function DashboardPage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <h1 className="font-display text-3xl font-bold text-[var(--ink-primary)]">
-            Welcome back, {user?.displayName || user?.username}
+            Welcome, {user?.displayName || user?.username}
           </h1>
           <p className="mt-1 text-sm text-[var(--ink-muted)]">
             Your upcoming sessions, matches, requests, and credit balance.

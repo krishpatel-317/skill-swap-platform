@@ -1,38 +1,35 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  ArrowLeftRight,
-  Sun,
-  Moon,
-  ShieldCheck,
-  Award,
-  Clock,
-  RefreshCw,
-} from 'lucide-react';
+import { ArrowLeftRight, Sun, Moon, RefreshCw } from 'lucide-react';
 import { useTheme } from '../context/ThemeContext';
 import { useAuth } from '../context/AuthContext';
 import { usePageTitle } from '../hooks/usePageTitle';
+import { warmUpServer } from '../api/client';
 import Footer from '../components/Footer';
-import { Badge, Button } from '../components/Ui';
+import { Button } from '../components/Ui';
 
-const DISCIPLINES = [
+const TOPICS = [
   { name: 'Programming', examples: 'Java, Spring Boot, Python, React, SQL' },
-  { name: 'Design', examples: 'UI/UX, Figma, prototyping, typography' },
-  { name: 'Languages', examples: 'Spanish, Japanese, English fluency' },
-  { name: 'Music & Arts', examples: 'Guitar, piano, sketching, photography' },
-  { name: 'Data', examples: 'Analytics, pandas, visualization, Excel' },
-  { name: 'Career & Craft', examples: 'CV review, public speaking, mock interviews' },
+  { name: 'Design', examples: 'UI/UX, Figma, layouts, typography' },
+  { name: 'Languages', examples: 'Spanish, Japanese, English practice' },
+  { name: 'Music & Arts', examples: 'Guitar, piano, drawing, photography' },
+  { name: 'Data', examples: 'Analytics, pandas, charts, Excel' },
+  { name: 'Career', examples: 'Resume reviews, public speaking, mock interviews' },
 ];
 
 export default function LandingPage() {
   usePageTitle('');
   const { dark, toggleTheme } = useTheme();
   const { user } = useAuth();
-  const [previewMode, setPreviewMode] = useState('circle');
+  const [previewMode, setPreviewMode] = useState('direct');
+
+  useEffect(() => {
+    warmUpServer();
+  }, []);
 
   return (
     <div className="min-h-screen" style={{ backgroundColor: 'var(--surface-canvas)', color: 'var(--ink-primary)' }}>
-      {/* Clean top bar */}
+      {/* Header */}
       <header style={{ borderBottom: '1px solid var(--line)', backgroundColor: 'var(--surface-elevated)' }}>
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
           <Link to="/" className="flex items-center gap-2.5">
@@ -47,8 +44,8 @@ export default function LandingPage() {
 
           <nav className="hidden md:flex items-center gap-6 text-sm font-medium text-[var(--ink-muted)]">
             <a href="#how-it-works" className="hover:text-[var(--ink-primary)] transition">How it works</a>
-            <a href="#disciplines" className="hover:text-[var(--ink-primary)] transition">Disciplines</a>
-            <a href="#credits" className="hover:text-[var(--ink-primary)] transition">Credits &amp; safety</a>
+            <a href="#topics" className="hover:text-[var(--ink-primary)] transition">Topics</a>
+            <a href="#credits" className="hover:text-[var(--ink-primary)] transition">Credits</a>
           </nav>
 
           <div className="flex items-center gap-2">
@@ -61,15 +58,15 @@ export default function LandingPage() {
             </button>
             {user ? (
               <Link to="/dashboard">
-                <Button size="sm">Open dashboard</Button>
+                <Button size="sm">Dashboard</Button>
               </Link>
             ) : (
               <>
-                <Link to="/auth" className="hidden sm:inline-block">
+                <Link to="/auth">
                   <Button size="sm" variant="ghost">Sign in</Button>
                 </Link>
                 <Link to="/auth?mode=register">
-                  <Button size="sm">Start free</Button>
+                  <Button size="sm">Register</Button>
                 </Link>
               </>
             )}
@@ -77,34 +74,43 @@ export default function LandingPage() {
         </div>
       </header>
 
-      {/* Hero with interactive swap / 3-person circle diagram */}
+      {/* Main section */}
       <section className="mx-auto max-w-6xl px-4 sm:px-6 pt-12 pb-16 lg:pt-20 lg:pb-24">
         <div className="grid gap-10 lg:grid-cols-12 lg:items-center">
-          <div className="lg:col-span-6 space-y-6">
-            <Badge color="sage">Open peer learning. 3 credits after email verification.</Badge>
-
-            <h1 className="font-display text-4xl font-extrabold leading-[1.06] sm:text-5xl lg:text-[56px]">
-              Trade what you know. Learn what you need.
+          <div className="lg:col-span-6 space-y-5">
+            <h1 className="font-display text-4xl font-extrabold leading-[1.08] sm:text-5xl">
+              Swap skills with other people.
             </h1>
 
-            <p className="max-w-xl text-base sm:text-lg leading-relaxed text-[var(--ink-muted)]">
-              Pair up directly for a 1-on-1 swap, or let SkillSwap connect three people in a closed
-              learning circle. Every session runs on shared goals, honest reviews, and escrow-protected deposits.
+            <p className="max-w-lg text-base leading-relaxed text-[var(--ink-muted)]">
+              List what you can teach and what you want to learn. Match 1-on-1 or in a 3-person circle,
+              book a session with clear goals, and review each other after. New verified accounts start with 3 credits.
             </p>
 
-            <div className="flex flex-wrap items-center gap-3 pt-1">
-              <Link to={user ? '/dashboard' : '/auth?mode=register'}>
-                <Button size="lg">{user ? 'Go to my workspace' : 'Create your passport'}</Button>
-              </Link>
-              <Link to={user ? '/skills' : '/auth'}>
-                <Button size="lg" variant="secondary">
-                  {user ? 'Explore skills' : 'Sign in to browse'}
-                </Button>
-              </Link>
+            <div className="flex flex-wrap items-center gap-3 pt-2">
+              {user ? (
+                <>
+                  <Link to="/dashboard">
+                    <Button size="lg">Go to dashboard</Button>
+                  </Link>
+                  <Link to="/skills">
+                    <Button size="lg" variant="secondary">Browse skills</Button>
+                  </Link>
+                </>
+              ) : (
+                <>
+                  <Link to="/auth">
+                    <Button size="lg">Sign in</Button>
+                  </Link>
+                  <Link to="/auth?mode=register">
+                    <Button size="lg" variant="secondary">Register</Button>
+                  </Link>
+                </>
+              )}
             </div>
           </div>
 
-          {/* Signature interactive visual */}
+          {/* Swap / circle diagram */}
           <div className="lg:col-span-6">
             <div className="passbook-card rounded-2xl p-5 sm:p-6 space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-2 pb-4" style={{ borderBottom: '1px solid var(--line)' }}>
@@ -137,12 +143,12 @@ export default function LandingPage() {
                     3-person circle
                   </button>
                 </div>
-                <Badge color="sage">0 credit fee</Badge>
+                <span className="text-xs font-semibold" style={{ color: 'var(--sage)' }}>No fee</span>
               </div>
 
               {previewMode === 'circle' ? (
                 <div className="space-y-3">
-                  <svg viewBox="0 0 360 220" className="w-full h-auto" role="img" aria-label="Three-person learning circle diagram">
+                  <svg viewBox="0 0 360 220" className="w-full h-auto" role="img" aria-label="Three-person circle example">
                     <defs>
                       <marker id="arrow-cobalt" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
                         <path d="M 0 1 L 10 5 L 0 9 z" fill="var(--cobalt)" />
@@ -169,7 +175,7 @@ export default function LandingPage() {
                     <text x="74" y="179" fontSize="10" textAnchor="middle" fill="var(--ink-muted)">teaches UI/UX</text>
                   </svg>
                   <p className="text-center text-xs text-[var(--ink-muted)]">
-                    A circle activates only after all three members accept.
+                    A circle only starts after all 3 people accept.
                   </p>
                 </div>
               ) : (
@@ -181,15 +187,15 @@ export default function LandingPage() {
                     </div>
                     <div className="flex flex-col items-center gap-1" style={{ color: 'var(--cobalt)' }}>
                       <RefreshCw className="h-6 w-6" />
-                      <span className="text-xs font-semibold">Mutual match</span>
+                      <span className="text-xs font-semibold">Swap</span>
                     </div>
                     <div className="w-full sm:w-44 rounded-xl p-4 text-center" style={{ backgroundColor: 'var(--surface-subtle)', border: '1px solid var(--line)' }}>
-                      <p className="font-bold text-sm">Your partner</p>
+                      <p className="font-bold text-sm">Partner</p>
                       <p className="text-xs text-[var(--ink-muted)] mt-0.5">Teaches UI/UX design</p>
                     </div>
                   </div>
                   <p className="text-center text-xs text-[var(--ink-muted)]">
-                    Direct swaps always rank first in your matches feed.
+                    Direct matches show up before 3-person circles.
                   </p>
                 </div>
               )}
@@ -198,23 +204,18 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Disciplines — editorial hairline grid (no heavy SaaS card soup) */}
-      <section id="disciplines" style={{ borderTop: '1px solid var(--line)', backgroundColor: 'var(--surface-elevated)' }}>
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 py-16">
-          <div className="max-w-xl space-y-2">
-            <h2 className="font-display text-2xl sm:text-3xl font-bold">
-              Built for every kind of skill
-            </h2>
-            <p className="text-sm text-[var(--ink-muted)]">
-              List what you can teach and what you want to learn. Matching pairs people automatically across disciplines.
-            </p>
-          </div>
+      {/* Topics */}
+      <section id="topics" style={{ borderTop: '1px solid var(--line)', backgroundColor: 'var(--surface-elevated)' }}>
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 py-14">
+          <h2 className="font-display text-2xl sm:text-3xl font-bold">
+            What you can swap
+          </h2>
 
-          <div className="mt-8 grid sm:grid-cols-2 lg:grid-cols-3" style={{ borderTop: '1px solid var(--line)' }}>
-            {DISCIPLINES.map((d) => (
+          <div className="mt-6 grid sm:grid-cols-2 lg:grid-cols-3" style={{ borderTop: '1px solid var(--line)' }}>
+            {TOPICS.map((d) => (
               <div
                 key={d.name}
-                className="py-5 pr-6"
+                className="py-4 pr-6"
                 style={{ borderBottom: '1px solid var(--line)' }}
               >
                 <h3 className="font-bold text-base text-[var(--ink-primary)]">{d.name}</h3>
@@ -225,84 +226,66 @@ export default function LandingPage() {
         </div>
       </section>
 
-      {/* Actual 3-step sequence (numbering is meaningful here) */}
-      <section id="how-it-works" className="mx-auto max-w-6xl px-4 sm:px-6 py-16">
-        <h2 className="font-display text-2xl sm:text-3xl font-bold max-w-lg">
-          From signup to first session in three steps
+      {/* How it works */}
+      <section id="how-it-works" className="mx-auto max-w-6xl px-4 sm:px-6 py-14">
+        <h2 className="font-display text-2xl sm:text-3xl font-bold">
+          How it works
         </h2>
 
-        <div className="mt-10 grid gap-8 md:grid-cols-3">
+        <div className="mt-8 grid gap-8 md:grid-cols-3">
           {[
             {
               step: '1',
-              title: 'List teach and learn skills',
-              body: 'Verify your email to claim 3 welcome credits. Attach GitHub repos, portfolios, or certificates as proof.',
+              title: 'Add your skills',
+              body: 'Verify your email to get 3 credits. Add what you can teach (with optional links to your work) and what you want to learn.',
             },
             {
               step: '2',
-              title: 'Accept a swap or circle',
-              body: 'Direct swaps appear first, followed by 3-person circles. Set 2 to 3 concrete goals before every session.',
+              title: 'Match and book',
+              body: 'Pick a direct swap or a 3-person circle. Every session needs a time, meeting link, and 2 or 3 goals.',
             },
             {
               step: '3',
-              title: 'Build your Skills Passport',
-              body: 'After confirmation or 48 hours without dispute, deposits refund and both people can leave one review.',
+              title: 'Confirm and review',
+              body: 'When both sides confirm — or 48 hours pass with no issue — deposits are refunded and both people can leave a review.',
             },
           ].map((item) => (
-            <div key={item.step} className="space-y-2.5">
+            <div key={item.step} className="space-y-2">
               <span
                 className="tabular-nums inline-flex h-8 w-8 items-center justify-center rounded-full text-sm font-bold"
                 style={{ backgroundColor: 'var(--cobalt-soft)', color: 'var(--cobalt)' }}
               >
                 {item.step}
               </span>
-              <h3 className="font-bold text-lg text-[var(--ink-primary)]">{item.title}</h3>
+              <h3 className="font-bold text-base text-[var(--ink-primary)]">{item.title}</h3>
               <p className="text-sm leading-relaxed text-[var(--ink-muted)]">{item.body}</p>
             </div>
           ))}
         </div>
       </section>
 
-      {/* Credits & Escrow Ledger Strip */}
+      {/* Credits rules */}
       <section id="credits" style={{ borderTop: '1px solid var(--line)', backgroundColor: 'var(--surface-subtle)' }}>
-        <div className="mx-auto max-w-6xl px-4 sm:px-6 py-14">
+        <div className="mx-auto max-w-6xl px-4 sm:px-6 py-12">
           <div className="grid gap-8 md:grid-cols-3">
-            <div className="flex items-start gap-3">
-              <ShieldCheck className="h-5 w-5 shrink-0 mt-0.5" style={{ color: 'var(--sage)' }} />
-              <div>
-                <h3 className="font-bold text-sm">Protected deposits</h3>
-                <p className="mt-1 text-sm text-[var(--ink-muted)]">
-                  Each participant locks 1 deposit credit. Cancel 12 or more hours early for a full refund.
-                </p>
-              </div>
+            <div>
+              <h3 className="font-bold text-sm">1-credit deposit</h3>
+              <p className="mt-1 text-sm text-[var(--ink-muted)]">
+                Both people lock 1 credit per session. Cancel 12+ hours before the start time to get it back.
+              </p>
             </div>
-            <div className="flex items-start gap-3">
-              <Clock className="h-5 w-5 shrink-0 mt-0.5" style={{ color: 'var(--ochre)' }} />
-              <div>
-                <h3 className="font-bold text-sm">Fair one-way pricing</h3>
-                <p className="mt-1 text-sm text-[var(--ink-muted)]">
-                  Swaps and circles cost 0 fee. One-way sessions cost 2 credits until you teach once, then 1 credit.
-                </p>
-              </div>
+            <div>
+              <h3 className="font-bold text-sm">One-way sessions</h3>
+              <p className="mt-1 text-sm text-[var(--ink-muted)]">
+                Swaps and circles have no fee. One-way sessions cost 2 credits until you teach once, then 1 credit.
+              </p>
             </div>
-            <div className="flex items-start gap-3">
-              <Award className="h-5 w-5 shrink-0 mt-0.5" style={{ color: 'var(--cobalt)' }} />
-              <div>
-                <h3 className="font-bold text-sm">Earn by teaching</h3>
-                <p className="mt-1 text-sm text-[var(--ink-muted)]">
-                  Receive a +2 bonus for every 5 different learners you teach, tracked in your credit history.
-                </p>
-              </div>
+            <div>
+              <h3 className="font-bold text-sm">Teaching bonus</h3>
+              <p className="mt-1 text-sm text-[var(--ink-muted)]">
+                You earn +2 bonus credits for every 5 different people you teach.
+              </p>
             </div>
-          </div>
-
-          <div className="mt-10 flex flex-wrap items-center justify-between gap-4 pt-6" style={{ borderTop: '1px solid var(--line-strong)' }}>
-            <p className="text-xs text-[var(--ink-muted)]">
-              SkillSwap — Open peer-to-peer learning platform.
-            </p>
-            <Link to={user ? '/dashboard' : '/auth?mode=register'}>
-              <Button size="sm">{user ? 'Open dashboard' : 'Get started'}</Button>
-            </Link>
           </div>
         </div>
       </section>

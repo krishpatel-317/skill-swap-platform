@@ -8,7 +8,7 @@ import { usePageTitle } from '../hooks/usePageTitle';
 import { Badge, Button, Card, Input, Textarea } from '../components/Ui';
 
 export default function ProfilePage() {
-  usePageTitle('Profile & passport');
+  usePageTitle('Profile');
   const { user, refreshUser } = useAuth();
   const toast = useToast();
   const [form, setForm] = useState({
@@ -52,24 +52,24 @@ export default function ProfilePage() {
   const copyLink = async () => {
     await navigator.clipboard.writeText(passportUrl);
     setCopied(true);
-    toast.success('Passport link copied.');
+    toast.success('Profile link copied.');
     setTimeout(() => setCopied(false), 1800);
   };
 
   return (
     <div className="max-w-2xl space-y-6">
       <div>
-        <h1 className="font-display text-3xl font-bold text-[var(--ink-primary)]">Profile &amp; passport</h1>
+        <h1 className="font-display text-3xl font-bold text-[var(--ink-primary)]">Profile</h1>
         <p className="mt-1 text-sm text-[var(--ink-muted)]">
-          Manage your public profile details, password, and Skills Passport privacy.
+          Edit your account details, password, and public profile settings.
         </p>
       </div>
 
-      {/* Shareable passport card */}
-      <Card className="p-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between passport-stamp">
+      {/* Shareable profile card */}
+      <Card className="p-5 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0 space-y-1">
           <div className="flex flex-wrap items-center gap-2">
-            <span className="text-xs font-semibold text-[var(--ink-muted)]">Public passport link</span>
+            <span className="text-xs font-semibold text-[var(--ink-muted)]">Public profile link</span>
             {user?.emailVerified && (
               <Badge color="sage"><BadgeCheck className="h-3 w-3" /> Verified</Badge>
             )}
@@ -136,7 +136,7 @@ export default function ProfilePage() {
           </div>
 
           <Input
-            label="Email (private, never shown on Passport)"
+            label="Email (private)"
             type="email"
             required
             value={form.email}
@@ -187,9 +187,9 @@ export default function ProfilePage() {
               className="mt-1 h-4 w-4 accent-[#7C2D36]"
             />
             <div>
-              <p className="text-sm font-semibold text-[var(--ink-primary)]">Public Skills Passport</p>
+              <p className="text-sm font-semibold text-[var(--ink-primary)]">Public profile</p>
               <p className="text-xs text-[var(--ink-muted)]">
-                Allow anyone with your link to view your skills, proof links, and peer ratings.
+                Let anyone with your link see your skills, links, and reviews.
               </p>
             </div>
           </label>

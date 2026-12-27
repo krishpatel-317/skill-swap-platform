@@ -30,7 +30,7 @@ const NAV_ITEMS = [
   { to: '/group-classes', label: 'Group classes', icon: GraduationCap },
   { to: '/notifications', label: 'Notifications', icon: Bell, badgeKey: 'unread' },
   { to: '/wallet', label: 'Wallet', icon: Wallet },
-  { to: '/profile', label: 'Profile & passport', icon: UserCircle },
+  { to: '/profile', label: 'Profile', icon: UserCircle },
 ];
 
 export default function Layout({ children }) {
@@ -133,7 +133,6 @@ export default function Layout({ children }) {
             <p className="font-display text-base font-extrabold leading-none text-[var(--ink-primary)]">
               SkillSwap
             </p>
-            <p className="text-xs text-[var(--ink-muted)] mt-0.5">Peer passbook</p>
           </div>
         </Link>
 

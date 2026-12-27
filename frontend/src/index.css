@@ -3,7 +3,7 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * Oxblood & Brass theme — inspired by passport stamps, warm parchment, and stitched notebooks.
+ * Oxblood & Brass theme with unified geometric sans-serif typography (Outfit).
  * Both Light and Dark modes are deliberately warm, tactile, and high-contrast.
  */
 :root {
@@ -56,19 +56,50 @@
   html {
     background-color: var(--surface-canvas);
     color: var(--ink-primary);
+    font-size: 16px;
   }
 
   body {
-    font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+    font-family: 'Outfit', system-ui, -apple-system, 'Segoe UI', sans-serif;
+    font-size: 1rem;
+    line-height: 1.55;
+    font-weight: 400;
     background-color: var(--surface-canvas);
     color: var(--ink-primary);
     -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
     transition: background-color 200ms ease, color 200ms ease;
   }
 
-  h1, h2, h3, .font-display {
-    font-family: 'Fraunces', Georgia, 'Times New Roman', serif;
+  h1, h2, h3, h4, .font-display {
+    font-family: 'Inter', 'Outfit', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  }
+
+  h1 {
+    font-weight: 800;
+    line-height: 1.08;
+    letter-spacing: -0.025em;
+  }
+
+  h2 {
+    font-weight: 800;
+    line-height: 1.15;
     letter-spacing: -0.02em;
+  }
+
+  h3 {
+    font-weight: 700;
+    line-height: 1.25;
+    letter-spacing: -0.015em;
+  }
+
+  .font-display {
+    letter-spacing: -0.02em;
+  }
+
+  button, input, select, textarea {
+    font-family: inherit;
   }
 
   code, pre, .font-mono {

@@ -49,11 +49,11 @@ export function PrivacyPage() {
       </section>
       <section className="space-y-1.5">
         <h2 className="font-display text-lg font-bold text-[var(--ink-primary)]">What stays private</h2>
-        <p>Your email address, password, credit balance, payment orders, swap requests, circles, sessions, and chat messages are never shown on your public Skills Passport. Swap requests, circles, sessions, and chats are visible only to their participants.</p>
+        <p>Your email, password, credit balance, payment orders, swap requests, circles, sessions, and messages are never shown on your public profile. Requests, sessions, and chats are only visible to the people in them.</p>
       </section>
       <section className="space-y-1.5">
-        <h2 className="font-display text-lg font-bold text-[var(--ink-primary)]">Public Skills Passport</h2>
-        <p>When your Skills Passport is set to public, anyone with the link can view your display name, bio, avatar, timezone, languages, verified status, teaching skills with proof links, learning skills, session count, and reviews. You can switch it to private anytime from your profile.</p>
+        <h2 className="font-display text-lg font-bold text-[var(--ink-primary)]">Public profile</h2>
+        <p>If your public profile is turned on, anyone with the link can see your display name, bio, avatar, timezone, languages, verified badge, skills with links, session count, and reviews. You can turn it off anytime in Profile settings.</p>
       </section>
       <section className="space-y-1.5">
         <h2 className="font-display text-lg font-bold text-[var(--ink-primary)]">Emails and payments</h2>
@@ -105,11 +105,11 @@ export function ContactPage() {
         </p>
       ) : (
         <p>
-          Configure <span className="font-mono text-xs">VITE_CONTACT_EMAIL</span> in your deployment environment variables to display your support email here.
+          If you have an issue with a session or credit balance, open that session from your dashboard and click <strong>Report issue</strong> so locked credits stay on hold while it is reviewed.
         </p>
       )}
       <p>
-        If your question is about an active session or no-show, open the session in your workspace and use <strong>Report issue</strong> so locked credits stay protected while an admin reviews it.
+        For general questions, use the contact email once configured by the site owner.
       </p>
     </LegalShell>
   );
