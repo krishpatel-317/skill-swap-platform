@@ -23,6 +23,7 @@ import {
   ConfirmDialog,
   Drawer,
   EmptyState,
+  Input,
   Modal,
   Select,
   Skeleton,
@@ -51,6 +52,9 @@ export default function SessionsPage() {
   const [disputeReason, setDisputeReason] = useState('');
   const [reviewSession, setReviewSession] = useState(null);
   const [reviewForm, setReviewForm] = useState({ rating: 5, comment: '' });
+  const [meetSession, setMeetSession] = useState(null);
+  const [meetUrl, setMeetUrl] = useState('');
+  const [savingMeet, setSavingMeet] = useState(false);
 
   // Live WebSocket STOMP chat drawer
   const [chatSession, setChatSession] = useState(null);
@@ -213,11 +217,10 @@ export default function SessionsPage() {
             Track goals, chat live, confirm completion, cancel, dispute, or leave reviews.
           </p>
         </div>
-        <select
+        <Select
           value={filter}
           onChange={(e) => setFilter(e.target.value)}
-          className="min-h-[42px] rounded-lg border px-3 py-2 text-sm text-[var(--ink-primary)]"
-          style={{ backgroundColor: 'var(--surface-elevated)', borderColor: 'var(--line)' }}
+          className="w-full sm:w-48"
         >
           <option value="ALL">All statuses</option>
           <option value="REQUESTED">Requested</option>
@@ -225,7 +228,7 @@ export default function SessionsPage() {
           <option value="COMPLETED">Completed</option>
           <option value="DISPUTED">Disputed</option>
           <option value="CANCELLED">Cancelled</option>
-        </select>
+        </Select>
       </div>
 
       {err && <Alert type="error">{err}</Alert>}
@@ -284,17 +287,28 @@ export default function SessionsPage() {
                     </p>
                   </div>
 
-                  {s.meetingLink && (
-                    <a
-                      href={s.meetingLink}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-semibold shrink-0"
-                      style={{ backgroundColor: 'var(--cobalt-soft)', color: 'var(--cobalt)' }}
-                    >
-                      Join call <ExternalLink className="h-3.5 w-3.5" />
-                    </a>
-                  )}
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    {s.meetingLink && (
+                      <a
+                        href={s.meetingLink}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex min-h-[36px] items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-semibold"
+                        style={{ backgroundColor: 'var(--cobalt-soft)', color: 'var(--cobalt)' }}
+                      >
+                        Join Meet <ExternalLink className="h-3.5 w-3.5" />
+                      </a>
+                    )}
+                    {(s.status === 'REQUESTED' || s.status === 'ACCEPTED') && (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        onClick={() => { setMeetSession(s); setMeetUrl(s.meetingLink || ''); }}
+                      >
+                        {s.meetingLink ? 'Edit link' : 'Add Meet link'}
+                      </Button>
+                    )}
+                  </div>
                 </div>
 
                 {/* Goals + progress */}
@@ -333,8 +347,8 @@ export default function SessionsPage() {
                 {/* Actions */}
                 <div className="flex flex-wrap gap-2">
                   {s.status === 'REQUESTED' && isTeacher && (
-                    <Button size="sm" onClick={() => act(`/sessions/${s.id}/accept`, 'Accepted. 1 deposit credit locked.')}>
-                      Accept &amp; lock 1 deposit
+                    <Button size="sm" onClick={() => act(`/sessions/${s.id}/accept`, 'Accepted. 1 credit placed on hold.')}>
+                      Accept (1 credit hold)
                     </Button>
                   )}
                   {s.status === 'ACCEPTED' && (
@@ -440,6 +454,44 @@ export default function SessionsPage() {
         </form>
       </Modal>
 
+      {/* Add / Edit Google Meet link modal */}
+      <Modal
+        open={Boolean(meetSession)}
+        title="Google Meet link"
+        onClose={() => setMeetSession(null)}
+      >
+        <form
+          onSubmit={async (e) => {
+            e.preventDefault();
+            setSavingMeet(true);
+            try {
+              await api.put(`/sessions/${meetSession.id}/meeting-link`, { meetingLink: meetUrl.trim() });
+              setMeetSession(null);
+              toast.success('Meeting link saved.');
+              await load();
+            } catch (err) {
+              toast.error(err.message);
+            } finally {
+              setSavingMeet(false);
+            }
+          }}
+          className="space-y-4"
+        >
+          <Input
+            label="Meeting URL"
+            type="url"
+            placeholder="https://meet.google.com/abc-defg-hij"
+            hint="Paste a Google Meet (or Zoom/Jitsi) link. Leave blank to remove it."
+            value={meetUrl}
+            onChange={(e) => setMeetUrl(e.target.value)}
+          />
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="secondary" onClick={() => setMeetSession(null)}>Cancel</Button>
+            <Button type="submit" disabled={savingMeet}>{savingMeet ? 'Saving...' : 'Save link'}</Button>
+          </div>
+        </form>
+      </Modal>
+
       {/* Live WebSocket STOMP Chat Drawer */}
       <Drawer
         open={Boolean(chatSession)}
@@ -489,8 +541,8 @@ export default function SessionsPage() {
               value={chatText}
               onChange={(e) => setChatText(e.target.value)}
               placeholder="Write a message"
-              className="min-h-[42px] flex-1 rounded-lg border px-3.5 py-2 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)]"
-              style={{ backgroundColor: 'var(--surface-canvas)', borderColor: 'var(--line)' }}
+              className="min-h-[42px] flex-1 rounded-xl border px-3.5 py-2 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)]"
+              style={{ backgroundColor: 'var(--surface-subtle)', borderColor: 'var(--line)' }}
             />
             <Button type="submit">Send</Button>
           </form>

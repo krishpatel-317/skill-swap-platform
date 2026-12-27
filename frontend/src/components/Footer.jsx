@@ -11,7 +11,7 @@ export default function Footer() {
       <div className="mx-auto flex max-w-6xl flex-col gap-4 px-4 py-6 sm:flex-row sm:items-center sm:justify-between sm:px-6">
         <Link to="/" className="flex items-center gap-2 font-display font-bold text-sm text-[var(--ink-primary)] w-fit">
           <span
-            className="flex h-6 w-6 items-center justify-center rounded-lg"
+            className="flex h-6 w-6 items-center justify-center rounded-xl"
             style={{ backgroundColor: 'var(--cobalt)', color: 'var(--cobalt-ink)' }}
           >
             <ArrowLeftRight className="h-3 w-3" />

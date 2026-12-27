@@ -173,6 +173,18 @@ public class SessionService {
     }
 
     @Transactional
+    public LearningSession updateMeetingLink(Long sessionId, String username, String meetingLink) {
+        LearningSession session = getSessionForParticipant(sessionId, username);
+        if (session.getStatus() != SessionStatus.REQUESTED && session.getStatus() != SessionStatus.ACCEPTED) {
+            throw new IllegalStateException("Meeting link can only be updated for active sessions");
+        }
+        String trimmed = meetingLink == null ? "" : meetingLink.trim();
+        session.setMeetingLink(trimmed.isEmpty() ? null : trimmed);
+        sessionRepository.save(session);
+        return sessionRepository.findByIdWithDetails(sessionId).orElseThrow();
+    }
+
+    @Transactional
     public LearningSession acceptSession(Long sessionId, String teacherUsername) {
         LearningSession session = getSessionForParticipant(sessionId, teacherUsername);
 

@@ -63,7 +63,7 @@ export default function WalletPage() {
     try {
       const order = await api.post('/payments/orders', { packCode });
       if (order.mockMode) {
-        toast.info(`Order ${order.razorpayOrderId} created in test simulation mode.`);
+        toast.info(`Order ${order.razorpayOrderId} created in test mode (no real money charged).`);
         await load(0);
         return;
       }
@@ -85,7 +85,7 @@ export default function WalletPage() {
           name: user?.displayName || user?.username,
           email: user?.email,
         },
-        theme: { color: '#7C2D36' },
+        theme: { color: '#479DA6' },
         handler: async (response) => {
           try {
             await api.post('/payments/verify', {
@@ -184,7 +184,7 @@ export default function WalletPage() {
               <Award className="h-4 w-4" style={{ color: 'var(--sage)' }} />
             </div>
             <p className="mt-2 font-display text-2xl font-bold tabular-nums text-[var(--ink-primary)]">
-              {wallet?.uniqueLearnersTaught ?? 0} unique learners
+              {wallet?.uniqueLearnersTaught ?? 0} people taught
             </p>
             <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full" style={{ backgroundColor: 'var(--surface-subtle)' }}>
               <div className="h-full rounded-full" style={{ width: `${milestonePct}%`, backgroundColor: 'var(--sage)' }} />

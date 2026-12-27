@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { CheckCircle2, XCircle, Loader2, ArrowLeftRight } from 'lucide-react';
 import { api } from '../api/client';
@@ -12,17 +12,21 @@ export default function VerifyEmailPage() {
   const token = params.get('token');
   const [state, setState] = useState({ status: 'loading', message: '' });
   const { refreshUser } = useAuth();
+  const calledRef = useRef(false);
 
   useEffect(() => {
+    if (calledRef.current) return;
+    calledRef.current = true;
+
     if (!token) {
-      setState({ status: 'error', message: 'Verification token is missing from the link.' });
+      setState({ status: 'error', message: 'The verification link is incomplete.' });
       return;
     }
     api.post('/auth/verify-email', { token })
       .then((res) => {
         setState({
           status: 'success',
-          message: res.message || 'Your email is verified and your welcome credits are unlocked.',
+          message: res.message || 'Your email is verified.',
         });
         refreshUser();
       })
@@ -50,8 +54,8 @@ export default function VerifyEmailPage() {
         {state.status === 'loading' && (
           <div className="space-y-3 py-4">
             <Loader2 className="mx-auto h-10 w-10 animate-spin" style={{ color: 'var(--cobalt)' }} />
-            <h1 className="font-display text-xl font-bold">Checking your link</h1>
-            <p className="text-sm text-[var(--ink-muted)]">Verifying your token with the server.</p>
+            <h1 className="font-display text-xl font-bold">Checking your link...</h1>
+            <p className="text-sm text-[var(--ink-muted)]">Just a moment.</p>
           </div>
         )}
 
@@ -60,10 +64,10 @@ export default function VerifyEmailPage() {
             <CheckCircle2 className="mx-auto h-12 w-12" style={{ color: 'var(--sage)' }} />
             <h1 className="font-display text-2xl font-bold">Email verified</h1>
             <p className="text-sm text-[var(--ink-muted)]">
-              {state.message} Up to 3 welcome credits are added once per account.
+              Your email is verified. You got 3 free credits.
             </p>
             <div className="pt-2">
-              <Link to="/dashboard"><Button>Open dashboard</Button></Link>
+              <Link to="/dashboard"><Button>Go to dashboard</Button></Link>
             </div>
           </div>
         )}
@@ -74,7 +78,7 @@ export default function VerifyEmailPage() {
             <h1 className="font-display text-2xl font-bold">Link expired or invalid</h1>
             <p className="text-sm text-[var(--ink-muted)]">{state.message}</p>
             <div className="pt-2">
-              <Link to="/dashboard"><Button variant="secondary">Return to dashboard</Button></Link>
+              <Link to="/dashboard"><Button variant="secondary">Back to dashboard</Button></Link>
             </div>
           </div>
         )}

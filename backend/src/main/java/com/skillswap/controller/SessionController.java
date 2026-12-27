@@ -90,6 +90,17 @@ public class SessionController {
                 .body(SessionDTO.DisputeResponse.fromEntity(d));
     }
 
+    @PutMapping("/{id}/meeting-link")
+    public ResponseEntity<SessionDTO.Response> updateMeetingLink(
+            @PathVariable Long id,
+            @Valid @RequestBody SessionDTO.MeetingLinkRequest request,
+            @AuthenticationPrincipal UserDetails userDetails) {
+        LearningSession s = sessionService.updateMeetingLink(
+                id, userDetails.getUsername(), request.getMeetingLink());
+        return ResponseEntity.ok(SessionDTO.Response.fromEntity(
+                s, sessionService.getConfirmationCount(id)));
+    }
+
     @PutMapping("/{id}/goals/{goalId}/toggle")
     public ResponseEntity<SessionDTO.Response> toggleGoal(
             @PathVariable Long id,

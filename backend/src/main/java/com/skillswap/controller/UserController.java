@@ -2,6 +2,7 @@ package com.skillswap.controller;
 
 import com.skillswap.dto.UserDTO;
 import com.skillswap.entity.User;
+import com.skillswap.security.JwtService;
 import com.skillswap.service.UserService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -11,12 +12,15 @@ import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.web.bind.annotation.*;
 
+import java.util.Map;
+
 @RestController
 @RequestMapping("/users")
 @RequiredArgsConstructor
 public class UserController {
 
     private final UserService userService;
+    private final JwtService jwtService;
 
     @PostMapping("/register")
     public ResponseEntity<UserDTO.Response> register(
@@ -48,10 +52,11 @@ public class UserController {
             @AuthenticationPrincipal UserDetails userDetails) {
 
         User existing = userService.getUserById(id);
+        boolean usernameChanged = !existing.getUsername().equals(request.getUsername().trim());
+
         User updatedUser = User.builder()
                 .username(request.getUsername())
                 .email(request.getEmail())
-                .password(request.getPassword())
                 .displayName(request.getDisplayName())
                 .bio(request.getBio())
                 .avatarUrl(request.getAvatarUrl())
@@ -62,7 +67,23 @@ public class UserController {
                 .build();
 
         User updated = userService.updateUser(id, updatedUser, userDetails.getUsername());
-        return ResponseEntity.ok(UserDTO.Response.fromEntity(updated));
+        UserDTO.Response resp = UserDTO.Response.fromEntity(updated);
+        if (usernameChanged) {
+            resp.setToken(jwtService.generateToken(updated));
+        }
+        return ResponseEntity.ok(resp);
+    }
+
+    @PostMapping("/me/password")
+    public ResponseEntity<Map<String, String>> changePassword(
+            @Valid @RequestBody UserDTO.ChangePasswordRequest request,
+            @AuthenticationPrincipal UserDetails userDetails) {
+        userService.changePassword(
+                userDetails.getUsername(),
+                request.getCurrentPassword(),
+                request.getNewPassword()
+        );
+        return ResponseEntity.ok(Map.of("message", "Password updated."));
     }
 
     @DeleteMapping("/{id}")

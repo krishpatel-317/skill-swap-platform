@@ -77,7 +77,7 @@ export default function AdminDisputesPage() {
             Admin dispute moderation
           </h1>
           <p className="mt-1 text-sm text-[var(--ink-muted)]">
-            Escrowed credits stay frozen until you select a final payout decision.
+            Credits stay on hold until you choose a final result.
           </p>
         </div>
         <Select value={status} onChange={(e) => setStatus(e.target.value)}>
@@ -116,8 +116,8 @@ export default function AdminDisputesPage() {
               </div>
 
               <div
-                className="rounded-xl p-3.5 text-sm"
-                style={{ backgroundColor: 'var(--brick-soft)', borderLeft: '3px solid var(--brick)' }}
+                className="rounded-2xl p-3.5 text-sm"
+                style={{ backgroundColor: 'var(--brick-soft)', border: '1px solid color-mix(in srgb, var(--brick) 22%, transparent)' }}
               >
                 {d.reason}
               </div>

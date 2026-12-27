@@ -57,7 +57,7 @@ export function PrivacyPage() {
       </section>
       <section className="space-y-1.5">
         <h2 className="font-display text-lg font-bold text-[var(--ink-primary)]">Emails and payments</h2>
-        <p>Email verification and password reset tokens are stored only as cryptographic hashes and expire automatically. Payments are processed in Razorpay test mode and verified on our server before credits are added.</p>
+        <p>Email verification and password reset links expire automatically and are stored securely. Payments run in Razorpay test mode and are verified before credits are added.</p>
       </section>
     </LegalShell>
   );

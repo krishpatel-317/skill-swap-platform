@@ -61,12 +61,12 @@ export default function NotificationsPage() {
         </div>
 
         <div className="flex items-center gap-2">
-          <div className="inline-flex rounded-lg p-1" style={{ backgroundColor: 'var(--surface-subtle)' }}>
+          <div className="inline-flex rounded-full p-1" style={{ backgroundColor: 'var(--surface-subtle)' }}>
             {['ALL', 'UNREAD'].map((tab) => (
               <button
                 key={tab}
                 onClick={() => setFilter(tab)}
-                className="rounded-md px-3 py-1.5 text-xs font-semibold cursor-pointer"
+                className="rounded-full px-3.5 py-1.5 text-xs font-semibold cursor-pointer"
                 style={
                   filter === tab
                     ? { backgroundColor: 'var(--surface-elevated)', color: 'var(--ink-primary)' }

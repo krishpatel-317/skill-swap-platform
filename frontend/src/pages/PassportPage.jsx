@@ -63,7 +63,8 @@ export default function PassportPage() {
             <button
               onClick={toggleTheme}
               aria-label="Toggle theme"
-              className="rounded-lg p-2 text-[var(--ink-muted)] hover:bg-[var(--surface-subtle)] cursor-pointer"
+              className="rounded-full p-2 transition hover:opacity-85 cursor-pointer"
+              style={{ backgroundColor: 'var(--cobalt-soft)', color: 'var(--cobalt)' }}
             >
               {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
@@ -161,7 +162,7 @@ export default function PassportPage() {
                 </div>
                 <div>
                   <p className="font-display text-2xl font-bold tabular-nums">{passport.uniqueLearnersTaught}</p>
-                  <p className="text-xs text-[var(--ink-muted)]">Unique learners</p>
+                  <p className="text-xs text-[var(--ink-muted)]">People taught</p>
                 </div>
               </div>
             </Card>

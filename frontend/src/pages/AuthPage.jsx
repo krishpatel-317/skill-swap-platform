@@ -40,7 +40,17 @@ export default function AuthPage() {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setError('');
-    if (form.username.trim().length < 3) {
+    if (mode === 'register') {
+      const trimmedUser = form.username.trim();
+      if (!/^[a-zA-Z0-9._-]{3,30}$/.test(trimmedUser)) {
+        setError('Username must be 3–30 characters using only letters, numbers, . _ - (no @ or spaces).');
+        return;
+      }
+      if (trimmedUser.toLowerCase() === form.email.trim().toLowerCase()) {
+        setError('Username must be different from your email address.');
+        return;
+      }
+    } else if (form.username.trim().length < 3) {
       setError('Username must be at least 3 characters.');
       return;
     }
@@ -123,7 +133,8 @@ export default function AuthPage() {
             <button
               onClick={toggleTheme}
               aria-label="Toggle theme"
-              className="ml-auto rounded-lg p-2 text-[var(--ink-muted)] hover:bg-[var(--surface-subtle)] cursor-pointer"
+              className="ml-auto rounded-full p-2 transition hover:opacity-85 cursor-pointer"
+              style={{ backgroundColor: 'var(--cobalt-soft)', color: 'var(--cobalt)' }}
             >
               {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
@@ -141,11 +152,11 @@ export default function AuthPage() {
               </p>
             </div>
 
-            <div className="grid grid-cols-2 rounded-lg p-1" style={{ backgroundColor: 'var(--surface-subtle)' }}>
+            <div className="grid grid-cols-2 rounded-full p-1" style={{ backgroundColor: 'var(--surface-subtle)' }}>
               <button
                 type="button"
                 onClick={() => { setMode('login'); setError(''); }}
-                className="min-h-[38px] rounded-md text-sm font-semibold transition cursor-pointer"
+                className="min-h-[38px] rounded-full text-sm font-semibold transition cursor-pointer"
                 style={
                   mode === 'login'
                     ? { backgroundColor: 'var(--surface-elevated)', color: 'var(--ink-primary)', boxShadow: 'var(--shadow-card)' }
@@ -157,7 +168,7 @@ export default function AuthPage() {
               <button
                 type="button"
                 onClick={() => { setMode('register'); setError(''); }}
-                className="min-h-[38px] rounded-md text-sm font-semibold transition cursor-pointer"
+                className="min-h-[38px] rounded-full text-sm font-semibold transition cursor-pointer"
                 style={
                   mode === 'register'
                     ? { backgroundColor: 'var(--surface-elevated)', color: 'var(--ink-primary)', boxShadow: 'var(--shadow-card)' }
@@ -178,7 +189,8 @@ export default function AuthPage() {
                 autoComplete="username"
                 value={form.username}
                 onChange={(e) => setForm({ ...form, username: e.target.value })}
-                placeholder="Choose a unique username"
+                placeholder={mode === 'register' ? 'e.g. krishpatel' : 'Enter your username'}
+                hint={mode === 'register' ? '3–30 chars: letters, numbers, . _ - (no @ or spaces).' : undefined}
               />
 
               {mode === 'register' && (
@@ -218,7 +230,7 @@ export default function AuthPage() {
                   type="button"
                   onClick={() => setShowPassword((s) => !s)}
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className="absolute right-2.5 top-[33px] rounded-md p-1.5 text-[var(--ink-muted)] hover:text-[var(--ink-primary)] cursor-pointer"
+                  className="absolute right-2.5 top-[33px] rounded-full p-1.5 text-[var(--ink-muted)] hover:text-[var(--ink-primary)] cursor-pointer"
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>

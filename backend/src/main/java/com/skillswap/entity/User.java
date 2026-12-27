@@ -48,7 +48,7 @@ public class User {
     @Column(length = 500)
     private String bio;
 
-    @Column(name = "avatar_url", length = 500)
+    @Column(name = "avatar_url", columnDefinition = "TEXT")
     private String avatarUrl;
 
     @Column(length = 64)

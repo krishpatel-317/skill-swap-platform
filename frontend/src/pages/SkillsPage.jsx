@@ -22,6 +22,7 @@ import {
   Button,
   Card,
   ConfirmDialog,
+  DateTimePicker,
   Drawer,
   EmptyState,
   Input,
@@ -251,7 +252,7 @@ export default function SkillsPage() {
         goals,
       });
       setBookSkill(null);
-      toast.success('Session requested. Credits locked in escrow.');
+      toast.success('Session requested. Credits are now on hold.');
     } catch (e) {
       toast.error(e.message);
     } finally {
@@ -278,10 +279,10 @@ export default function SkillsPage() {
       {err && <Alert type="error">{err}</Alert>}
 
       {/* Tabs */}
-      <div className="inline-flex rounded-lg p-1" style={{ backgroundColor: 'var(--surface-subtle)' }}>
+      <div className="inline-flex rounded-full p-1" style={{ backgroundColor: 'var(--surface-subtle)' }}>
         <button
           onClick={() => setTab('explore')}
-          className="rounded-md px-4 py-2 text-sm font-semibold transition cursor-pointer"
+          className="rounded-full px-4 py-2 text-sm font-semibold transition cursor-pointer"
           style={
             tab === 'explore'
               ? { backgroundColor: 'var(--surface-elevated)', color: 'var(--ink-primary)', boxShadow: 'var(--shadow-card)' }
@@ -292,7 +293,7 @@ export default function SkillsPage() {
         </button>
         <button
           onClick={() => setTab('mine')}
-          className="rounded-md px-4 py-2 text-sm font-semibold transition cursor-pointer"
+          className="rounded-full px-4 py-2 text-sm font-semibold transition cursor-pointer"
           style={
             tab === 'mine'
               ? { backgroundColor: 'var(--surface-elevated)', color: 'var(--ink-primary)', boxShadow: 'var(--shadow-card)' }
@@ -313,38 +314,34 @@ export default function SkillsPage() {
                   value={filters.q}
                   onChange={(e) => setFilters({ ...filters, q: e.target.value })}
                   placeholder="Search skill or topic"
-                  className="min-h-[42px] w-full rounded-lg border pl-10 pr-3 py-2 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)]"
-                  style={{ backgroundColor: 'var(--surface-canvas)', borderColor: 'var(--line)' }}
+                  className="min-h-[42px] w-full rounded-xl border pl-10 pr-3 py-2 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)]"
+                  style={{ backgroundColor: 'var(--surface-subtle)', borderColor: 'var(--line)' }}
                 />
               </div>
               <input
                 value={filters.category}
                 onChange={(e) => setFilters({ ...filters, category: e.target.value })}
                 placeholder="Category"
-                className="min-h-[42px] rounded-lg border px-3 py-2 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)]"
-                style={{ backgroundColor: 'var(--surface-canvas)', borderColor: 'var(--line)' }}
+                className="min-h-[42px] rounded-xl border px-3.5 py-2 text-sm text-[var(--ink-primary)] placeholder:text-[var(--ink-muted)]"
+                style={{ backgroundColor: 'var(--surface-subtle)', borderColor: 'var(--line)' }}
               />
-              <select
+              <Select
                 value={filters.intent}
                 onChange={(e) => setFilters({ ...filters, intent: e.target.value })}
-                className="min-h-[42px] rounded-lg border px-3 py-2 text-sm text-[var(--ink-primary)]"
-                style={{ backgroundColor: 'var(--surface-canvas)', borderColor: 'var(--line)' }}
               >
                 <option value="">All intents</option>
                 <option value="TEACH">Teaching</option>
                 <option value="LEARN">Learning</option>
-              </select>
-              <select
+              </Select>
+              <Select
                 value={filters.level}
                 onChange={(e) => setFilters({ ...filters, level: e.target.value })}
-                className="min-h-[42px] rounded-lg border px-3 py-2 text-sm text-[var(--ink-primary)]"
-                style={{ backgroundColor: 'var(--surface-canvas)', borderColor: 'var(--line)' }}
               >
                 <option value="">All levels</option>
                 <option value="BEGINNER">Beginner</option>
                 <option value="INTERMEDIATE">Intermediate</option>
                 <option value="EXPERT">Expert</option>
-              </select>
+              </Select>
               <div className="flex gap-2">
                 <Button type="submit" className="flex-1">Filter</Button>
                 <Button type="button" variant="secondary" onClick={resetFilters}>Reset</Button>
@@ -651,22 +648,17 @@ export default function SkillsPage() {
         onClose={() => setBookSkill(null)}
       >
         <form onSubmit={submitBooking} className="space-y-4">
-          <div
-            className="rounded-xl p-3.5 text-xs space-y-1"
-            style={{ backgroundColor: 'var(--ochre-soft)', borderLeft: '3px solid var(--ochre)' }}
-          >
-            <p className="font-bold text-[var(--ink-primary)] tabular-nums">
-              Escrow summary: {fee} fee + 1 deposit = {fee + 1} credits locked
+          <Alert type="warning">
+            <p className="font-semibold tabular-nums">
+              Total on hold: {fee + 1} credits ({fee} fee + 1 deposit)
             </p>
-            <p className="text-[var(--ink-muted)]">
-              Your 1-credit deposit refunds after completion. Cancel 12+ hours early for a full refund.
+            <p className="mt-0.5 text-xs text-[var(--ink-muted)]">
+              You get your 1 deposit back when done. Cancel 12+ hours early to get everything back.
             </p>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <Input
+          </Alert>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <DateTimePicker
               label="Date & time"
-              type="datetime-local"
-              required
               value={bookForm.scheduledAt}
               onChange={(e) => setBookForm({ ...bookForm, scheduledAt: e.target.value })}
             />
@@ -681,9 +673,10 @@ export default function SkillsPage() {
             />
           </div>
           <Input
-            label="Meeting link (optional)"
+            label="Google Meet link (optional)"
             type="url"
             placeholder="https://meet.google.com/..."
+            hint="You can also add or change this after booking. Multiple sessions can be booked for the same skill."
             value={bookForm.meetingLink}
             onChange={(e) => setBookForm({ ...bookForm, meetingLink: e.target.value })}
           />

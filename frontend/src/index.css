@@ -3,53 +3,61 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 /*
- * Oxblood & Brass theme with unified geometric sans-serif typography (Outfit).
- * Both Light and Dark modes are deliberately warm, tactile, and high-contrast.
+ * Medlink-inspired clean medical teal visual theme (Light & Dark).
+ * Visual tokens only — typography stays Inter (headings) + Outfit (body).
  */
 :root {
-  --surface-canvas: #F6F1E7;
-  --surface-elevated: #FFFDF9;
-  --surface-subtle: #EAE1D0;
-  --line: #DBD0BC;
-  --line-strong: #C9B99F;
-  --ink-primary: #241B19;
-  --ink-muted: #665953;
-  --cobalt: #7C2D36;       /* Primary brand token: Oxblood */
-  --cobalt-hover: #63222A;
-  --cobalt-ink: #FFF9F4;
-  --cobalt-soft: rgba(124, 45, 54, 0.10);
-  --ochre: #A4711A;        /* Brass gold: credits, stars, milestones */
-  --ochre-soft: rgba(164, 113, 26, 0.12);
-  --sage: #21614C;         /* Pine sage: verified, 0-fee, completed */
-  --sage-soft: rgba(33, 97, 76, 0.11);
-  --plum: #55486A;         /* Circle accent */
-  --plum-soft: rgba(85, 72, 106, 0.11);
-  --brick: #9A2B2B;        /* Warnings, disputes, destructive */
-  --brick-soft: rgba(154, 43, 43, 0.11);
-  --shadow-card: 0 1px 2px rgba(36, 27, 25, 0.05), 0 8px 22px rgba(36, 27, 25, 0.035);
+  color-scheme: light;
+  --surface-canvas: #F4F7F7;
+  --surface-elevated: #FFFFFF;
+  --surface-subtle: #EFF3F3;
+  --line: #E4ECEB;
+  --line-strong: #CFDAD8;
+  --ink-primary: #1B2E30;
+  --ink-muted: #6D7E80;
+  --cobalt: #479DA6;       /* Primary Medlink teal */
+  --cobalt-hover: #3A8891;
+  --cobalt-ink: #FFFFFF;
+  --cobalt-soft: #DFF2EE;  /* Soft mint tint */
+  --accent-deep: #1A4B52;  /* Deep slate-teal icon wells */
+  --accent-deep-ink: #FFFFFF;
+  --ochre: #3E6B74;        /* Muted slate-teal accent for pending/warning */
+  --ochre-soft: #E9F1F2;
+  --sage: #2B8E82;         /* Success / completed */
+  --sage-soft: #E0F3EE;
+  --plum: #4C6B7C;         /* Secondary slate-blue */
+  --plum-soft: #E8EEF2;
+  --brick: #C94A5A;        /* Danger / cancelled / disputed */
+  --brick-soft: #FBE9EC;
+  --shadow-card: 0 1px 2px rgba(27, 46, 48, 0.03), 0 4px 16px rgba(27, 46, 48, 0.04);
+  --shadow-menu: 0 10px 30px rgba(27, 46, 48, 0.10), 0 2px 6px rgba(27, 46, 48, 0.05);
 }
 
 .dark {
-  --surface-canvas: #171313;
-  --surface-elevated: #221C1C;
-  --surface-subtle: #2E2626;
-  --line: #3D3232;
-  --line-strong: #514343;
-  --ink-primary: #F5EEE4;
-  --ink-muted: #B0A29C;
-  --cobalt: #E07882;       /* Luminous rose-oxblood for warm dark contrast */
-  --cobalt-hover: #EA9099;
-  --cobalt-ink: #240E11;
-  --cobalt-soft: rgba(224, 120, 130, 0.15);
-  --ochre: #E5B153;        /* Warm brass */
-  --ochre-soft: rgba(229, 177, 83, 0.15);
-  --sage: #60B995;         /* Soft sage */
-  --sage-soft: rgba(96, 185, 149, 0.15);
-  --plum: #B4A3D0;         /* Soft iris */
-  --plum-soft: rgba(180, 163, 208, 0.15);
-  --brick: #EE7070;        /* Warm coral alert */
-  --brick-soft: rgba(238, 112, 112, 0.15);
-  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.35), 0 10px 28px rgba(0, 0, 0, 0.25);
+  color-scheme: dark;
+  --surface-canvas: #0A1012;
+  --surface-elevated: #111B1E;
+  --surface-subtle: #18262A;
+  --line: #223439;
+  --line-strong: #2F484F;
+  --ink-primary: #F1F7F7;
+  --ink-muted: #8CA4A7;
+  --cobalt: #4FAEB8;       /* Rich Medlink teal */
+  --cobalt-hover: #63C0C9;
+  --cobalt-ink: #071618;
+  --cobalt-soft: rgba(79, 174, 184, 0.16);
+  --accent-deep: #1A3A40;
+  --accent-deep-ink: #7FD8E1;
+  --ochre: #7FB2BB;
+  --ochre-soft: rgba(127, 178, 187, 0.14);
+  --sage: #4FC4AF;
+  --sage-soft: rgba(79, 196, 175, 0.14);
+  --plum: #8DB2C6;
+  --plum-soft: rgba(141, 178, 198, 0.14);
+  --brick: #E87A88;
+  --brick-soft: rgba(232, 122, 136, 0.15);
+  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 8px 24px rgba(0, 0, 0, 0.42);
+  --shadow-menu: 0 14px 36px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(255, 255, 255, 0.04);
 }
 
 @layer base {

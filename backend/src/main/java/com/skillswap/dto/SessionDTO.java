@@ -53,6 +53,19 @@ public class SessionDTO {
     @NoArgsConstructor
     @AllArgsConstructor
     @Builder
+    public static class MeetingLinkRequest {
+        @Pattern(
+                regexp = "^$|^https?://.+",
+                message = "Meeting link must start with http:// or https://"
+        )
+        @Size(max = 500)
+        private String meetingLink;
+    }
+
+    @Data
+    @NoArgsConstructor
+    @AllArgsConstructor
+    @Builder
     public static class CancelRequest {
         @Size(max = 500)
         private String reason;

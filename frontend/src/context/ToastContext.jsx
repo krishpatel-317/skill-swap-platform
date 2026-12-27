@@ -40,8 +40,8 @@ export function ToastProvider({ children }) {
           return (
             <div
               key={t.id}
-              className="passbook-card pointer-events-auto flex items-start gap-2.5 rounded-xl px-4 py-3 text-sm"
-              style={{ borderLeft: `4px solid ${accent}` }}
+              className="passbook-card pointer-events-auto flex items-start gap-2.5 rounded-2xl px-4 py-3 text-sm"
+              style={{ borderColor: `color-mix(in srgb, ${accent} 30%, var(--line))` }}
             >
               <Icon className="h-4 w-4 mt-0.5 shrink-0" style={{ color: accent }} />
               <p className="flex-1 text-[var(--ink-primary)] leading-snug">{t.message}</p>

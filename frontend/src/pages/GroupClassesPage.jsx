@@ -9,6 +9,7 @@ import {
   Badge,
   Button,
   Card,
+  DateTimePicker,
   Drawer,
   EmptyState,
   Input,
@@ -192,11 +193,9 @@ export default function GroupClassesPage() {
             value={form.description}
             onChange={(e) => setForm({ ...form, description: e.target.value })}
           />
-          <div className="grid grid-cols-2 gap-3">
-            <Input
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <DateTimePicker
               label="Date & time"
-              type="datetime-local"
-              required
               value={form.scheduledAt}
               onChange={(e) => setForm({ ...form, scheduledAt: e.target.value })}
             />
@@ -211,8 +210,9 @@ export default function GroupClassesPage() {
             />
           </div>
           <Input
-            label="Meeting link (optional)"
+            label="Google Meet link (optional)"
             type="url"
+            placeholder="https://meet.google.com/..."
             value={form.meetingLink}
             onChange={(e) => setForm({ ...form, meetingLink: e.target.value })}
           />

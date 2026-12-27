@@ -1,5 +1,6 @@
 package com.skillswap.service;
 
+import com.skillswap.dto.UserDTO;
 import com.skillswap.entity.User;
 import com.skillswap.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
@@ -8,19 +9,34 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.regex.Pattern;
+
 @Service
 @RequiredArgsConstructor
 public class UserService {
+
+    private static final Pattern USERNAME_PATTERN = Pattern.compile(UserDTO.USERNAME_REGEX);
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final EmailVerificationService emailVerificationService;
     private final WalletService walletService;
 
+    private void validateUsernameFormat(String username, String email) {
+        if (!USERNAME_PATTERN.matcher(username).matches()) {
+            throw new IllegalArgumentException(UserDTO.USERNAME_MSG);
+        }
+        if (username.equalsIgnoreCase(email)) {
+            throw new IllegalArgumentException("Username must be different from your email address");
+        }
+    }
+
     @Transactional
     public User registerUser(User user) {
         String normalizedUsername = user.getUsername().trim();
         String normalizedEmail = user.getEmail().trim().toLowerCase();
+
+        validateUsernameFormat(normalizedUsername, normalizedEmail);
 
         if (userRepository.existsByUsername(normalizedUsername)) {
             throw new IllegalArgumentException(
@@ -80,9 +96,12 @@ public class UserService {
         String newUsername = updatedUser.getUsername().trim();
         String newEmail = updatedUser.getEmail().trim().toLowerCase();
 
-        if (!user.getUsername().equals(newUsername)
-                && userRepository.existsByUsername(newUsername)) {
-            throw new IllegalArgumentException("Username already taken: " + newUsername);
+        // Allow legacy usernames containing '@' to save other fields, but enforce rules whenever changed
+        if (!user.getUsername().equals(newUsername)) {
+            validateUsernameFormat(newUsername, newEmail);
+            if (userRepository.existsByUsername(newUsername)) {
+                throw new IllegalArgumentException("Username already taken: " + newUsername);
+            }
         }
         if (!user.getEmail().equalsIgnoreCase(newEmail)
                 && userRepository.existsByEmail(newEmail)) {
@@ -103,10 +122,6 @@ public class UserService {
         user.setLanguages(updatedUser.getLanguages());
         user.setPassportPublic(updatedUser.isPassportPublic());
 
-        if (updatedUser.getPassword() != null && !updatedUser.getPassword().isBlank()) {
-            user.setPassword(passwordEncoder.encode(updatedUser.getPassword()));
-        }
-
         if (emailChanged) {
             user.setEmailVerified(false);
             user.setEmailVerifiedAt(null);
@@ -117,6 +132,21 @@ public class UserService {
             emailVerificationService.createAndSendToken(saved);
         }
         return saved;
+    }
+
+    @Transactional
+    public void changePassword(String username, String currentPassword, String newPassword) {
+        User user = userRepository.findByUsername(username)
+                .orElseThrow(() -> new IllegalArgumentException("User not found: " + username));
+
+        if (!passwordEncoder.matches(currentPassword, user.getPassword())) {
+            throw new IllegalArgumentException("Current password is incorrect");
+        }
+        if (currentPassword.equals(newPassword)) {
+            throw new IllegalArgumentException("New password must be different from your current password");
+        }
+        user.setPassword(passwordEncoder.encode(newPassword));
+        userRepository.save(user);
     }
 
     @Transactional

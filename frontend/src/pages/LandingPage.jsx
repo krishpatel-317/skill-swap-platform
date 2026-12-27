@@ -52,7 +52,8 @@ export default function LandingPage() {
             <button
               onClick={toggleTheme}
               aria-label={dark ? 'Switch to light mode' : 'Switch to dark mode'}
-              className="flex h-9 w-9 items-center justify-center rounded-lg text-[var(--ink-muted)] hover:bg-[var(--surface-subtle)] cursor-pointer"
+              className="flex h-9 w-9 items-center justify-center rounded-full transition hover:opacity-85 cursor-pointer"
+              style={{ backgroundColor: 'var(--cobalt-soft)', color: 'var(--cobalt)' }}
             >
               {dark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
             </button>
@@ -115,13 +116,13 @@ export default function LandingPage() {
             <div className="passbook-card rounded-2xl p-5 sm:p-6 space-y-5">
               <div className="flex flex-wrap items-center justify-between gap-2 pb-4" style={{ borderBottom: '1px solid var(--line)' }}>
                 <div
-                  className="inline-flex rounded-lg p-1"
+                  className="inline-flex rounded-full p-1"
                   style={{ backgroundColor: 'var(--surface-subtle)' }}
                 >
                   <button
                     type="button"
                     onClick={() => setPreviewMode('direct')}
-                    className="rounded-md px-3 py-1.5 text-xs font-semibold transition cursor-pointer"
+                    className="rounded-full px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer"
                     style={
                       previewMode === 'direct'
                         ? { backgroundColor: 'var(--surface-elevated)', color: 'var(--ink-primary)', boxShadow: 'var(--shadow-card)' }
@@ -133,7 +134,7 @@ export default function LandingPage() {
                   <button
                     type="button"
                     onClick={() => setPreviewMode('circle')}
-                    className="rounded-md px-3 py-1.5 text-xs font-semibold transition cursor-pointer"
+                    className="rounded-full px-3.5 py-1.5 text-xs font-semibold transition cursor-pointer"
                     style={
                       previewMode === 'circle'
                         ? { backgroundColor: 'var(--surface-elevated)', color: 'var(--ink-primary)', boxShadow: 'var(--shadow-card)' }
